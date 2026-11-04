@@ -1,0 +1,25 @@
+[
+ {
+  "osm_type": "relation",
+  "lat": "30.244",
+  "lon": "175.143",
+  "category": "natural",
+  "type": "water",
+  "importance": 0.53,
+  "addresstype": "water",
+  "name": "Mirror Lake",
+  "display_name": "Mirror Lake, Lakeside District, Lakeford City, Marrowfield, Norland",
+  "address": {
+   "state": "Marrowfield",
+   "country": "Norland",
+   "country_code": "xn"
+  },
+  "extratags": {},
+  "boundingbox": [
+   "30.226",
+   "30.263",
+   "175.129",
+   "175.158"
+  ]
+ }
+]

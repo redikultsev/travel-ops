@@ -1,0 +1,573 @@
+{
+ "query": {
+  "place": "Lakeford",
+  "checkin": "2027-07-03",
+  "checkout": "2027-07-04",
+  "adults": 2,
+  "children": 0,
+  "rooms": 1,
+  "min_rating": 8.0,
+  "max_total": null
+ },
+ "currency": "EUR",
+ "rates_day": "2026-10-21",
+ "center": {
+  "name": "Lakeford",
+  "lat": 30.2489634,
+  "lon": 20.2052342,
+  "from": "openstreetmap",
+  "credit": "centre of the place: OpenStreetMap place node via Nominatim; © OpenStreetMap contributors"
+ },
+ "cards": [
+  {
+   "stay": {
+    "source": "tripcom",
+    "source_id": "900000101",
+    "name": "Little Heron Hotel (Lakeford Lakeside Harbour Road)",
+    "kind": "hotel",
+    "lat": 30.252048355041353,
+    "lon": 20.1748329520615,
+    "rating": 9.5,
+    "reviews": 252,
+    "district": "Lakeside Area",
+    "center_km": null,
+    "photos": [
+     "https://ak-d.tripcdn.com/images/0aa0000000example01_R_600_600_R5_D.jpg"
+    ],
+    "amenities": []
+   },
+   "listed_on": [
+    {
+     "source": "tripcom",
+     "source_id": "900000101",
+     "name": "Little Heron Hotel (Lakeford Lakeside Harbour Road)",
+     "rating": 9.5,
+     "reviews": 252
+    }
+   ],
+   "nights": 1,
+   "rates": [
+    {
+     "total": {
+      "amount": "13.82",
+      "currency": "EUR"
+     },
+     "converted": {
+      "amount": "13.82",
+      "currency": "EUR"
+     },
+     "extra_charges": {
+      "amount": "0",
+      "currency": "EUR"
+     },
+     "all_in": {
+      "amount": "13.82",
+      "currency": "EUR"
+     },
+     "all_in_converted": {
+      "amount": "13.82",
+      "currency": "EUR"
+     },
+     "per_night": {
+      "amount": "13.82",
+      "currency": "EUR"
+     },
+     "per_night_converted": {
+      "amount": "13.82",
+      "currency": "EUR"
+     },
+     "seller": "tripcom",
+     "source": "tripcom",
+     "link": {
+      "url": "https://www.trip.com/hotels/detail/?hotelId=900000101&checkIn=2027-07-03&checkOut=2027-07-04&adult=2&crn=1&curr=EUR&locale=en-XX",
+      "kind": "property"
+     },
+     "seen_at": "2026-10-21T11:06:27.983568+00:00",
+     "free_cancel_until": null,
+     "free_cancellation": true,
+     "pay_at_property": false,
+     "meals": null,
+     "room": "Quiet Twin Bed Room (Private Room + Shared Bathroom + Soft Pillow)"
+    }
+   ]
+  },
+  {
+   "stay": {
+    "source": "tripcom",
+    "source_id": "900000102",
+    "name": "Birchwood Hotel (Lakeford Market Lakeford Station)",
+    "kind": "hotel",
+    "lat": 30.252318152776947,
+    "lon": 20.18007654378506,
+    "rating": 9.4,
+    "reviews": 1031,
+    "district": "Lakeford Station Area",
+    "center_km": null,
+    "photos": [
+     "https://ak-d.tripcdn.com/images/0aa0000000example02_R_600_600_R5_D.jpg"
+    ],
+    "amenities": []
+   },
+   "listed_on": [
+    {
+     "source": "tripcom",
+     "source_id": "900000102",
+     "name": "Birchwood Hotel (Lakeford Market Lakeford Station)",
+     "rating": 9.4,
+     "reviews": 1031
+    }
+   ],
+   "nights": 1,
+   "rates": [
+    {
+     "total": {
+      "amount": "24.11",
+      "currency": "EUR"
+     },
+     "converted": {
+      "amount": "24.11",
+      "currency": "EUR"
+     },
+     "extra_charges": {
+      "amount": "0",
+      "currency": "EUR"
+     },
+     "all_in": {
+      "amount": "24.11",
+      "currency": "EUR"
+     },
+     "all_in_converted": {
+      "amount": "24.11",
+      "currency": "EUR"
+     },
+     "per_night": {
+      "amount": "24.11",
+      "currency": "EUR"
+     },
+     "per_night_converted": {
+      "amount": "24.11",
+      "currency": "EUR"
+     },
+     "seller": "tripcom",
+     "source": "tripcom",
+     "link": {
+      "url": "https://www.trip.com/hotels/detail/?hotelId=900000102&checkIn=2027-07-03&checkOut=2027-07-04&adult=2&crn=1&curr=EUR&locale=en-XX",
+      "kind": "property"
+     },
+     "seen_at": "2026-10-21T11:06:27.983568+00:00",
+     "free_cancel_until": null,
+     "free_cancellation": true,
+     "pay_at_property": false,
+     "meals": null,
+     "room": "Boutique Queen Room"
+    }
+   ]
+  },
+  {
+   "stay": {
+    "source": "tripcom",
+    "source_id": "900103",
+    "name": "Capsule Select Hotel (Lakeford Mill Square Culture Plaza Metro Station)",
+    "kind": "hotel",
+    "lat": 30.280515771693565,
+    "lon": 20.1514455857214,
+    "rating": 9.3,
+    "reviews": 2319,
+    "district": "Mill Square/Lakeford Centre",
+    "center_km": null,
+    "photos": [
+     "https://ak-d.tripcdn.com/images/0aa0000000example03_R_600_600_R5_D.jpg"
+    ],
+    "amenities": []
+   },
+   "listed_on": [
+    {
+     "source": "tripcom",
+     "source_id": "900103",
+     "name": "Capsule Select Hotel (Lakeford Mill Square Culture Plaza Metro Station)",
+     "rating": 9.3,
+     "reviews": 2319
+    }
+   ],
+   "nights": 1,
+   "rates": [
+    {
+     "total": {
+      "amount": "19.36",
+      "currency": "EUR"
+     },
+     "converted": {
+      "amount": "19.36",
+      "currency": "EUR"
+     },
+     "extra_charges": {
+      "amount": "0",
+      "currency": "EUR"
+     },
+     "all_in": {
+      "amount": "19.36",
+      "currency": "EUR"
+     },
+     "all_in_converted": {
+      "amount": "19.36",
+      "currency": "EUR"
+     },
+     "per_night": {
+      "amount": "19.36",
+      "currency": "EUR"
+     },
+     "per_night_converted": {
+      "amount": "19.36",
+      "currency": "EUR"
+     },
+     "seller": "tripcom",
+     "source": "tripcom",
+     "link": {
+      "url": "https://www.trip.com/hotels/detail/?hotelId=900103&checkIn=2027-07-03&checkOut=2027-07-04&adult=2&crn=1&curr=EUR&locale=en-XX",
+      "kind": "property"
+     },
+     "seen_at": "2026-10-21T11:06:27.983568+00:00",
+     "free_cancel_until": null,
+     "free_cancellation": null,
+     "pay_at_property": false,
+     "meals": null,
+     "room": "Selected Twin Room (Latex Mattress + 55-Inch TV + Full-Length Mirror)"
+    }
+   ]
+  },
+  {
+   "stay": {
+    "source": "tripcom",
+    "source_id": "9000104",
+    "name": "Brightway Hotel (Lakeford Hill Square Old Market Street)",
+    "kind": "hotel",
+    "lat": 30.239228724820443,
+    "lon": 20.1643987981622,
+    "rating": 9.0,
+    "reviews": 683,
+    "district": "Lakeside Area",
+    "center_km": null,
+    "photos": [
+     "https://ak-d.tripcdn.com/images/0aa0000000example04_R_600_600_R5_D.jpg"
+    ],
+    "amenities": []
+   },
+   "listed_on": [
+    {
+     "source": "tripcom",
+     "source_id": "9000104",
+     "name": "Brightway Hotel (Lakeford Hill Square Old Market Street)",
+     "rating": 9.0,
+     "reviews": 683
+    }
+   ],
+   "nights": 1,
+   "rates": [
+    {
+     "total": {
+      "amount": "25.36",
+      "currency": "EUR"
+     },
+     "converted": {
+      "amount": "25.36",
+      "currency": "EUR"
+     },
+     "extra_charges": {
+      "amount": "0",
+      "currency": "EUR"
+     },
+     "all_in": {
+      "amount": "25.36",
+      "currency": "EUR"
+     },
+     "all_in_converted": {
+      "amount": "25.36",
+      "currency": "EUR"
+     },
+     "per_night": {
+      "amount": "25.36",
+      "currency": "EUR"
+     },
+     "per_night_converted": {
+      "amount": "25.36",
+      "currency": "EUR"
+     },
+     "seller": "tripcom",
+     "source": "tripcom",
+     "link": {
+      "url": "https://www.trip.com/hotels/detail/?hotelId=9000104&checkIn=2027-07-03&checkOut=2027-07-04&adult=2&crn=1&curr=EUR&locale=en-XX",
+      "kind": "property"
+     },
+     "seen_at": "2026-10-21T11:06:27.983568+00:00",
+     "free_cancel_until": null,
+     "free_cancellation": true,
+     "pay_at_property": false,
+     "meals": null,
+     "room": "Selected Room (Double Bed)"
+    }
+   ]
+  },
+  {
+   "stay": {
+    "source": "booking",
+    "source_id": "/hotel/xx/harbourview-lakeford-harbour-road.en-gb.html",
+    "name": "Harbourview Lakeford Harbour Road",
+    "kind": "room",
+    "lat": 30.25258211215976,
+    "lon": 20.17313482392784,
+    "rating": 8.1,
+    "reviews": 7,
+    "district": "Old Town, Lakeford",
+    "center_km": 3.3,
+    "photos": [
+     "https://cf.bstatic.com/xdata/images/hotel/square240/100000005.webp?k=0000000000000000000000000000000000000000000000000000000000000005&o="
+    ],
+    "amenities": []
+   },
+   "listed_on": [
+    {
+     "source": "booking",
+     "source_id": "/hotel/xx/harbourview-lakeford-harbour-road.en-gb.html",
+     "name": "Harbourview Lakeford Harbour Road",
+     "rating": 8.1,
+     "reviews": 7
+    },
+    {
+     "source": "tripcom",
+     "source_id": "900000105",
+     "name": "Harbourview Hotel (Lakeford Harbour Road)",
+     "rating": 9.3,
+     "reviews": 1294
+    }
+   ],
+   "nights": 1,
+   "rates": [
+    {
+     "total": {
+      "amount": "33",
+      "currency": "EUR"
+     },
+     "converted": {
+      "amount": "33",
+      "currency": "EUR"
+     },
+     "extra_charges": {
+      "amount": "0",
+      "currency": "EUR"
+     },
+     "all_in": {
+      "amount": "33",
+      "currency": "EUR"
+     },
+     "all_in_converted": {
+      "amount": "33",
+      "currency": "EUR"
+     },
+     "per_night": {
+      "amount": "33.00",
+      "currency": "EUR"
+     },
+     "per_night_converted": {
+      "amount": "33.00",
+      "currency": "EUR"
+     },
+     "seller": "booking",
+     "source": "booking",
+     "link": {
+      "url": "https://www.booking.com/hotel/xx/harbourview-lakeford-harbour-road.en-gb.html?checkin=2027-07-03&checkout=2027-07-04&group_adults=2&group_children=0&no_rooms=1",
+      "kind": "property"
+     },
+     "seen_at": "2026-10-21T11:06:40.094433+00:00",
+     "free_cancel_until": null,
+     "free_cancellation": true,
+     "pay_at_property": null,
+     "meals": null,
+     "room": "Double Room"
+    },
+    {
+     "total": {
+      "amount": "33.25",
+      "currency": "EUR"
+     },
+     "converted": {
+      "amount": "33.25",
+      "currency": "EUR"
+     },
+     "extra_charges": {
+      "amount": "0",
+      "currency": "EUR"
+     },
+     "all_in": {
+      "amount": "33.25",
+      "currency": "EUR"
+     },
+     "all_in_converted": {
+      "amount": "33.25",
+      "currency": "EUR"
+     },
+     "per_night": {
+      "amount": "33.25",
+      "currency": "EUR"
+     },
+     "per_night_converted": {
+      "amount": "33.25",
+      "currency": "EUR"
+     },
+     "seller": "tripcom",
+     "source": "tripcom",
+     "link": {
+      "url": "https://www.trip.com/hotels/detail/?hotelId=900000105&checkIn=2027-07-03&checkOut=2027-07-04&adult=2&crn=1&curr=EUR&locale=en-XX",
+      "kind": "property"
+     },
+     "seen_at": "2026-10-21T11:06:27.983568+00:00",
+     "free_cancel_until": null,
+     "free_cancellation": true,
+     "pay_at_property": false,
+     "meals": null,
+     "room": "Queen Room"
+    }
+   ]
+  },
+  {
+   "stay": {
+    "source": "tripcom",
+    "source_id": "900107",
+    "name": "Capsule Inn (Lakeford West Ridge Road)",
+    "kind": "hotel",
+    "lat": 30.279024303794476,
+    "lon": 20.1926225346888,
+    "rating": 8.7,
+    "reviews": 975,
+    "district": "East Station Area",
+    "center_km": null,
+    "photos": [
+     "https://ak-d.tripcdn.com/images/0aa0000000example07_R_600_600_R5_D.jpg"
+    ],
+    "amenities": []
+   },
+   "listed_on": [
+    {
+     "source": "tripcom",
+     "source_id": "900107",
+     "name": "Capsule Inn (Lakeford West Ridge Road)",
+     "rating": 8.7,
+     "reviews": 975
+    }
+   ],
+   "nights": 1,
+   "rates": [
+    {
+     "total": {
+      "amount": "14.02",
+      "currency": "EUR"
+     },
+     "converted": {
+      "amount": "14.02",
+      "currency": "EUR"
+     },
+     "extra_charges": {
+      "amount": "0",
+      "currency": "EUR"
+     },
+     "all_in": {
+      "amount": "14.02",
+      "currency": "EUR"
+     },
+     "all_in_converted": {
+      "amount": "14.02",
+      "currency": "EUR"
+     },
+     "per_night": {
+      "amount": "14.02",
+      "currency": "EUR"
+     },
+     "per_night_converted": {
+      "amount": "14.02",
+      "currency": "EUR"
+     },
+     "seller": "tripcom",
+     "source": "tripcom",
+     "link": {
+      "url": "https://www.trip.com/hotels/detail/?hotelId=900107&checkIn=2027-07-03&checkOut=2027-07-04&adult=2&crn=1&curr=EUR&locale=en-XX",
+      "kind": "property"
+     },
+     "seen_at": "2026-10-21T11:06:27.983568+00:00",
+     "free_cancel_until": null,
+     "free_cancellation": true,
+     "pay_at_property": false,
+     "meals": null,
+     "room": "Exceptional Double Bed Room (Shared Laundry + Fridge)"
+    }
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "source": "booking",
+   "status": "ok",
+   "reason": "",
+   "notes": [
+    "page 1: 17 cards"
+   ],
+   "offers": 28,
+   "requests": 6,
+   "seconds": 68.3,
+   "coverage": {
+    "read": 28,
+    "counted": null,
+    "ceiling_eur": null,
+    "complete": false
+   }
+  },
+  {
+   "source": "airbnb",
+   "status": "empty",
+   "reason": "",
+   "notes": [
+    "Airbnb listed nothing within 15 km of the place's centre at these dates"
+   ],
+   "offers": 0,
+   "requests": 1,
+   "seconds": 0.9,
+   "coverage": {
+    "read": 0,
+    "counted": null,
+    "ceiling_eur": null,
+    "complete": false
+   }
+  },
+  {
+   "source": "trivago",
+   "status": "ok",
+   "reason": "",
+   "notes": [
+    "100 stays from 6 lists of up to 25 (as ranked, then one per star class); trivago gives no total and no further pages"
+   ],
+   "offers": 100,
+   "requests": 8,
+   "seconds": 38.1
+  },
+  {
+   "source": "tripcom",
+   "status": "ok",
+   "reason": "",
+   "notes": [
+    "121 stays from 10 pages of the list as Trip.com ranks it (it gives no total); a search scrolls 12 times at most"
+   ],
+   "offers": 121,
+   "requests": 1,
+   "seconds": 56.1
+  },
+  {
+   "source": "googlehotels",
+   "status": "ok",
+   "reason": "",
+   "notes": [
+    "79 hotels from 5 answers of about 18 (by price, then one per hotel class from 2 to 5 stars); Google gives no further pages"
+   ],
+   "offers": 79,
+   "requests": 5,
+   "seconds": 46.6
+  }
+ ]
+}

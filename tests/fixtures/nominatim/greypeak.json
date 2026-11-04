@@ -1,0 +1,74 @@
+[
+ {
+  "osm_type": "relation",
+  "lat": "29.7147",
+  "lon": "173.3376",
+  "category": "boundary",
+  "type": "administrative",
+  "importance": 0.55,
+  "addresstype": "city",
+  "name": "Greypeak City",
+  "display_name": "Greypeak City, Ardmoor, Norland",
+  "address": {
+   "state": "Ardmoor",
+   "country": "Norland",
+   "country_code": "xn"
+  },
+  "extratags": {
+   "wikidata": "Q900000201",
+   "linked_place": "city"
+  },
+  "boundingbox": [
+   "29.4",
+   "30.4",
+   "172.03",
+   "173.92"
+  ]
+ },
+ {
+  "osm_type": "relation",
+  "lat": "30.133",
+  "lon": "173.166",
+  "category": "boundary",
+  "type": "protected_area",
+  "importance": 0.52,
+  "addresstype": "protected_area",
+  "name": "Greypeak Scenic Area",
+  "display_name": "Greypeak Scenic Area, Upper Greypeak District, Greypeak City, Ardmoor, Norland",
+  "address": {
+   "state": "Ardmoor",
+   "country": "Norland",
+   "country_code": "xn"
+  },
+  "extratags": {},
+  "boundingbox": [
+   "30.07",
+   "30.2",
+   "173.08",
+   "173.25"
+  ]
+ },
+ {
+  "osm_type": "node",
+  "lat": "29.7546",
+  "lon": "173.2938",
+  "category": "railway",
+  "type": "station",
+  "importance": 0.31,
+  "addresstype": "railway",
+  "name": "Greypeak North Railway Station",
+  "display_name": "Greypeak North Railway Station, Oldmarket District, Greypeak City, Ardmoor, Norland",
+  "address": {
+   "state": "Ardmoor",
+   "country": "Norland",
+   "country_code": "xn"
+  },
+  "extratags": {},
+  "boundingbox": [
+   "29.7545",
+   "29.7547",
+   "173.2937",
+   "173.29390000000001"
+  ]
+ }
+]

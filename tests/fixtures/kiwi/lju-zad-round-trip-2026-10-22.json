@@ -1,0 +1,322 @@
+{
+ "query": "LJU → ZAD on 22/10/2026, returning 23/10/2026, 1 adult",
+ "currency": "EUR",
+ "passengers": {
+  "adults": 1,
+  "children": 0,
+  "infants": 0
+ },
+ "resultsCount": 4,
+ "itineraries": [
+  {
+   "id": "003c1759510c00001e1ab5f6_0|1759003c510d000079af6ca6_0",
+   "price": 110.0,
+   "priceFormatted": "110 EUR",
+   "totalDurationSeconds": 6600,
+   "bookingUrl": "https://kiwi.com/u/g9n8tn",
+   "imageId": "zadar_hr",
+   "baggage": {
+    "personalItem": 0,
+    "cabinBag": 1,
+    "checkedBag": 0
+   },
+   "outbound": {
+    "from": "LJU",
+    "to": "ZAD",
+    "departureTime": "2026-10-22T19:55:00",
+    "arrivalTime": "2026-10-22T20:40:00",
+    "durationSeconds": 2700,
+    "stops": 0,
+    "route": [
+     "LJU",
+     "ZAD"
+    ],
+    "cabinClass": "Economy",
+    "segments": [
+     {
+      "from": "LJU",
+      "to": "ZAD",
+      "fromCity": "Ljubljana",
+      "toCity": "Zadar",
+      "fromName": "Ljubljana Nikola Tesla",
+      "toName": "Zadar",
+      "fromCountry": "Slovenia",
+      "toCountry": "Croatia",
+      "departureTime": "2026-10-22T19:55:00",
+      "arrivalTime": "2026-10-22T20:40:00",
+      "durationSeconds": 2700,
+      "carrier": "4O",
+      "carrierName": "Air Croatia",
+      "flightNumber": "4O103",
+      "cabinClass": "Economy"
+     }
+    ]
+   },
+   "inbound": {
+    "from": "ZAD",
+    "to": "LJU",
+    "departureTime": "2026-10-23T22:05:00",
+    "arrivalTime": "2026-10-23T23:10:00",
+    "durationSeconds": 3900,
+    "stops": 0,
+    "route": [
+     "ZAD",
+     "LJU"
+    ],
+    "cabinClass": "Economy",
+    "segments": [
+     {
+      "from": "ZAD",
+      "to": "LJU",
+      "fromCity": "Zadar",
+      "toCity": "Ljubljana",
+      "fromName": "Zadar",
+      "toName": "Ljubljana Nikola Tesla",
+      "fromCountry": "Croatia",
+      "toCountry": "Slovenia",
+      "departureTime": "2026-10-23T22:05:00",
+      "arrivalTime": "2026-10-23T23:10:00",
+      "durationSeconds": 3900,
+      "carrier": "JP",
+      "carrierName": "Air Slovenia",
+      "flightNumber": "JP665",
+      "cabinClass": "Economy"
+     }
+    ]
+   }
+  },
+  {
+   "id": "003c1759510c0000f77910c3_0|1759003c510d000079af6ca6_0",
+   "price": 110.0,
+   "priceFormatted": "110 EUR",
+   "totalDurationSeconds": 6600,
+   "bookingUrl": "https://kiwi.com/u/bby4pp",
+   "imageId": "zadar_hr",
+   "baggage": {
+    "personalItem": 0,
+    "cabinBag": 1,
+    "checkedBag": 0
+   },
+   "outbound": {
+    "from": "LJU",
+    "to": "ZAD",
+    "departureTime": "2026-10-22T18:25:00",
+    "arrivalTime": "2026-10-22T19:10:00",
+    "durationSeconds": 2700,
+    "stops": 0,
+    "route": [
+     "LJU",
+     "ZAD"
+    ],
+    "cabinClass": "Economy",
+    "segments": [
+     {
+      "from": "LJU",
+      "to": "ZAD",
+      "fromCity": "Ljubljana",
+      "toCity": "Zadar",
+      "fromName": "Ljubljana Nikola Tesla",
+      "toName": "Zadar",
+      "fromCountry": "Slovenia",
+      "toCountry": "Croatia",
+      "departureTime": "2026-10-22T18:25:00",
+      "arrivalTime": "2026-10-22T19:10:00",
+      "durationSeconds": 2700,
+      "carrier": "4O",
+      "carrierName": "Air Croatia",
+      "flightNumber": "4O105",
+      "cabinClass": "Economy"
+     }
+    ]
+   },
+   "inbound": {
+    "from": "ZAD",
+    "to": "LJU",
+    "departureTime": "2026-10-23T22:05:00",
+    "arrivalTime": "2026-10-23T23:10:00",
+    "durationSeconds": 3900,
+    "stops": 0,
+    "route": [
+     "ZAD",
+     "LJU"
+    ],
+    "cabinClass": "Economy",
+    "segments": [
+     {
+      "from": "ZAD",
+      "to": "LJU",
+      "fromCity": "Zadar",
+      "toCity": "Ljubljana",
+      "fromName": "Zadar",
+      "toName": "Ljubljana Nikola Tesla",
+      "fromCountry": "Croatia",
+      "toCountry": "Slovenia",
+      "departureTime": "2026-10-23T22:05:00",
+      "arrivalTime": "2026-10-23T23:10:00",
+      "durationSeconds": 3900,
+      "carrier": "JP",
+      "carrierName": "Air Slovenia",
+      "flightNumber": "JP665",
+      "cabinClass": "Economy"
+     }
+    ]
+   }
+  },
+  {
+   "id": "003c1759510c0000f014d4da_0|1759003c510d000079af6ca6_0",
+   "price": 110.0,
+   "priceFormatted": "110 EUR",
+   "totalDurationSeconds": 6600,
+   "bookingUrl": "https://kiwi.com/u/qzhwsb",
+   "imageId": "zadar_hr",
+   "baggage": {
+    "personalItem": 0,
+    "cabinBag": 1,
+    "checkedBag": 0
+   },
+   "outbound": {
+    "from": "LJU",
+    "to": "ZAD",
+    "departureTime": "2026-10-22T08:55:00",
+    "arrivalTime": "2026-10-22T09:40:00",
+    "durationSeconds": 2700,
+    "stops": 0,
+    "route": [
+     "LJU",
+     "ZAD"
+    ],
+    "cabinClass": "Economy",
+    "segments": [
+     {
+      "from": "LJU",
+      "to": "ZAD",
+      "fromCity": "Ljubljana",
+      "toCity": "Zadar",
+      "fromName": "Ljubljana Nikola Tesla",
+      "toName": "Zadar",
+      "fromCountry": "Slovenia",
+      "toCountry": "Croatia",
+      "departureTime": "2026-10-22T08:55:00",
+      "arrivalTime": "2026-10-22T09:40:00",
+      "durationSeconds": 2700,
+      "carrier": "4O",
+      "carrierName": "Air Croatia",
+      "flightNumber": "4O101",
+      "cabinClass": "Economy"
+     }
+    ]
+   },
+   "inbound": {
+    "from": "ZAD",
+    "to": "LJU",
+    "departureTime": "2026-10-23T22:05:00",
+    "arrivalTime": "2026-10-23T23:10:00",
+    "durationSeconds": 3900,
+    "stops": 0,
+    "route": [
+     "ZAD",
+     "LJU"
+    ],
+    "cabinClass": "Economy",
+    "segments": [
+     {
+      "from": "ZAD",
+      "to": "LJU",
+      "fromCity": "Zadar",
+      "toCity": "Ljubljana",
+      "fromName": "Zadar",
+      "toName": "Ljubljana Nikola Tesla",
+      "fromCountry": "Croatia",
+      "toCountry": "Slovenia",
+      "departureTime": "2026-10-23T22:05:00",
+      "arrivalTime": "2026-10-23T23:10:00",
+      "durationSeconds": 3900,
+      "carrier": "JP",
+      "carrierName": "Air Slovenia",
+      "flightNumber": "JP665",
+      "cabinClass": "Economy"
+     }
+    ]
+   }
+  },
+  {
+   "id": "003c1759510c0000f77910c3_0|1759003c510d00007ec2a8bf_0",
+   "price": 115.0,
+   "priceFormatted": "115 EUR",
+   "totalDurationSeconds": 5700,
+   "bookingUrl": "https://kiwi.com/u/6y42d8",
+   "imageId": "zadar_hr",
+   "baggage": {
+    "personalItem": 0,
+    "cabinBag": 1,
+    "checkedBag": 0
+   },
+   "outbound": {
+    "from": "LJU",
+    "to": "ZAD",
+    "departureTime": "2026-10-22T18:25:00",
+    "arrivalTime": "2026-10-22T19:10:00",
+    "durationSeconds": 2700,
+    "stops": 0,
+    "route": [
+     "LJU",
+     "ZAD"
+    ],
+    "cabinClass": "Economy",
+    "segments": [
+     {
+      "from": "LJU",
+      "to": "ZAD",
+      "fromCity": "Ljubljana",
+      "toCity": "Zadar",
+      "fromName": "Ljubljana Nikola Tesla",
+      "toName": "Zadar",
+      "fromCountry": "Slovenia",
+      "toCountry": "Croatia",
+      "departureTime": "2026-10-22T18:25:00",
+      "arrivalTime": "2026-10-22T19:10:00",
+      "durationSeconds": 2700,
+      "carrier": "4O",
+      "carrierName": "Air Croatia",
+      "flightNumber": "4O105",
+      "cabinClass": "Economy"
+     }
+    ]
+   },
+   "inbound": {
+    "from": "ZAD",
+    "to": "LJU",
+    "departureTime": "2026-10-23T08:10:00",
+    "arrivalTime": "2026-10-23T09:00:00",
+    "durationSeconds": 3000,
+    "stops": 0,
+    "route": [
+     "ZAD",
+     "LJU"
+    ],
+    "cabinClass": "Economy",
+    "segments": [
+     {
+      "from": "ZAD",
+      "to": "LJU",
+      "fromCity": "Zadar",
+      "toCity": "Ljubljana",
+      "fromName": "Zadar",
+      "toName": "Ljubljana Nikola Tesla",
+      "fromCountry": "Croatia",
+      "toCountry": "Slovenia",
+      "departureTime": "2026-10-23T08:10:00",
+      "arrivalTime": "2026-10-23T09:00:00",
+      "durationSeconds": 3000,
+      "carrier": "JP",
+      "carrierName": "Air Slovenia",
+      "flightNumber": "JP661",
+      "cabinClass": "Economy"
+     }
+    ]
+   }
+  }
+ ],
+ "searchTimeMs": 7611,
+ "error": null
+}

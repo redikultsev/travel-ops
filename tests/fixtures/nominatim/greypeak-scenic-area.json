@@ -1,0 +1,25 @@
+[
+ {
+  "osm_type": "relation",
+  "lat": "30.133",
+  "lon": "173.166",
+  "category": "boundary",
+  "type": "protected_area",
+  "importance": 0.52,
+  "addresstype": "protected_area",
+  "name": "Greypeak Scenic Area",
+  "display_name": "Greypeak Scenic Area, Upper Greypeak District, Greypeak City, Ardmoor, Norland",
+  "address": {
+   "state": "Ardmoor",
+   "country": "Norland",
+   "country_code": "xn"
+  },
+  "extratags": {},
+  "boundingbox": [
+   "30.07",
+   "30.2",
+   "173.08",
+   "173.25"
+  ]
+ }
+]

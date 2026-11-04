@@ -1,0 +1,25 @@
+[
+ {
+  "osm_type": "node",
+  "lat": "28.915",
+  "lon": "173.062",
+  "category": "natural",
+  "type": "peak",
+  "importance": 0.46,
+  "addresstype": "peak",
+  "name": "Mount Threepeaks",
+  "display_name": "Mount Threepeaks, Ashby County, Corbridge, Riverholt, Norland",
+  "address": {
+   "state": "Riverholt",
+   "country": "Norland",
+   "country_code": "xn"
+  },
+  "extratags": {},
+  "boundingbox": [
+   "28.9149",
+   "28.9151",
+   "173.0619",
+   "173.0621"
+  ]
+ }
+]

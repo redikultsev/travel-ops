@@ -1,0 +1,126 @@
+[
+ {
+  "place_id": 64447993,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "relation",
+  "osm_id": 2728438,
+  "lat": "46.0553318",
+  "lon": "14.4956588",
+  "category": "boundary",
+  "type": "administrative",
+  "place_rank": 25,
+  "importance": 0.7770053607401712,
+  "addresstype": "city",
+  "name": "Ljubljana",
+  "display_name": "Ljubljana, City of Ljubljana, Central Slovenia, Slovenia",
+  "extratags": {
+   "place": "city",
+   "wikidata": "Q437",
+   "wikipedia": "sr:Београд",
+   "population": "1197714",
+   "description": "granica gradskog naselja Ljubljana sastavljenog od naselja Ljubljana (dio) / settlement of Ljubljana assembled from official boundaries of Ljubljana's urban settlements",
+   "population:date": "2022-09-30"
+  },
+  "boundingbox": [
+   "45.9280459",
+   "46.1826876",
+   "14.2713764",
+   "14.6732109"
+  ]
+ },
+ {
+  "place_id": 64700348,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "node",
+  "osm_id": 60571493,
+  "lat": "46.0578131",
+  "lon": "14.5068974",
+  "category": "place",
+  "type": "city",
+  "place_rank": 15,
+  "importance": 0.7770053607401712,
+  "addresstype": "city",
+  "name": "Ljubljana",
+  "display_name": "Ljubljana, Stari Grad Urban Municipality, City of Ljubljana, Central Slovenia, 11000, Slovenia",
+  "extratags": {
+   "ele": "131",
+   "capital": "yes",
+   "wikidata": "Q437",
+   "wikipedia": "sr:Београд",
+   "population": "1197714",
+   "ref:LOCODE": "SILJU",
+   "population:date": "2022-09-30"
+  },
+  "boundingbox": [
+   "45.8978131",
+   "46.2178131",
+   "14.3468974",
+   "14.6668974"
+  ]
+ },
+ {
+  "place_id": 63995484,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "relation",
+  "osm_id": 13022323,
+  "lat": "45.9202421",
+  "lon": "14.4317560",
+  "category": "boundary",
+  "type": "administrative",
+  "place_rank": 14,
+  "importance": 0.5146665741906222,
+  "addresstype": "administrative",
+  "name": "City of Ljubljana",
+  "display_name": "City of Ljubljana, Central Slovenia, Slovenia",
+  "extratags": {
+   "website": "https://www.ljubljana.si",
+   "wikidata": "Q1012",
+   "wikipedia": "sr:Град Београд",
+   "population": "1681405",
+   "description": "granica Grada Ljubljanaa / Boundary of the City of Ljubljana",
+   "ref:SI:grad": "79014",
+   "population:date": "2022",
+   "population:census:2022": "1681405",
+   "admin_level": "7"
+  },
+  "boundingbox": [
+   "44.2628051",
+   "46.3368954",
+   "19.9753320",
+   "20.8538024"
+  ]
+ },
+ {
+  "place_id": 64223105,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "relation",
+  "osm_id": 1677007,
+  "lat": "45.9202421",
+  "lon": "14.4317560",
+  "category": "boundary",
+  "type": "administrative",
+  "place_rank": 12,
+  "importance": 0.5146665741906222,
+  "addresstype": "county",
+  "name": "City of Ljubljana",
+  "display_name": "City of Ljubljana, Central Slovenia, Slovenia",
+  "extratags": {
+   "website": "https://www.ljubljana.si",
+   "wikidata": "Q1012",
+   "wikipedia": "sr:Град Београд",
+   "population": "1681405",
+   "ref:nuts:3": "RS110",
+   "description": "granica Grada Ljubljanaa kao okruga / boundary of the City of Ljubljana as a district",
+   "ref:SI:okrug": "00",
+   "population:date": "2022",
+   "population:census:2022": "1681405",
+   "admin_level": "6"
+  },
+  "boundingbox": [
+   "44.2628051",
+   "46.3368954",
+   "19.9753320",
+   "20.8538024"
+  ]
+ }
+]

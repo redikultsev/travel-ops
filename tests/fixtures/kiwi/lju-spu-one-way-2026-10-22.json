@@ -1,0 +1,206 @@
+{
+ "query": "LJU → SPU on 22/10/2026, 1 adult",
+ "currency": "EUR",
+ "passengers": {
+  "adults": 1,
+  "children": 0,
+  "infants": 0
+ },
+ "resultsCount": 3,
+ "itineraries": [
+  {
+   "id": "003c170f510c00000ebc7665_0|170f2309510c0000aad53fbd_0",
+   "price": 236.0,
+   "priceFormatted": "236 EUR",
+   "totalDurationSeconds": 52800,
+   "bookingUrl": "https://kiwi.com/u/2szncu4",
+   "imageId": "split_hr",
+   "baggage": {
+    "personalItem": 0,
+    "cabinBag": 1,
+    "checkedBag": 0
+   },
+   "outbound": {
+    "from": "LJU",
+    "to": "SPU",
+    "departureTime": "2026-10-22T00:55:00",
+    "arrivalTime": "2026-10-22T15:35:00",
+    "durationSeconds": 52800,
+    "stops": 1,
+    "route": [
+     "LJU",
+     "IST",
+     "SPU"
+    ],
+    "cabinClass": "Economy",
+    "segments": [
+     {
+      "from": "LJU",
+      "to": "IST",
+      "fromCity": "Ljubljana",
+      "toCity": "Istanbul",
+      "fromName": "Ljubljana Nikola Tesla",
+      "toName": "Istanbul Airport",
+      "fromCountry": "Slovenia",
+      "toCountry": "Turkey",
+      "departureTime": "2026-10-22T00:55:00",
+      "arrivalTime": "2026-10-22T03:40:00",
+      "durationSeconds": 6300,
+      "carrier": "JP",
+      "carrierName": "Air Slovenia",
+      "flightNumber": "JP426",
+      "cabinClass": "Economy"
+     },
+     {
+      "from": "IST",
+      "to": "SPU",
+      "fromCity": "Istanbul",
+      "toCity": "Split",
+      "fromName": "Istanbul Airport",
+      "toName": "Split",
+      "fromCountry": "Turkey",
+      "toCountry": "Croatia",
+      "departureTime": "2026-10-22T14:45:00",
+      "arrivalTime": "2026-10-22T15:35:00",
+      "durationSeconds": 6600,
+      "carrier": "4O",
+      "carrierName": "Air Croatia",
+      "flightNumber": "4O401",
+      "cabinClass": "Economy"
+     }
+    ]
+   },
+   "inbound": null
+  },
+  {
+   "id": "003c170f510c00000ebc7665_0|170f2309510c0000aad53fbd_0",
+   "price": 236.0,
+   "priceFormatted": "236 EUR",
+   "totalDurationSeconds": 52800,
+   "bookingUrl": "https://kiwi.com/u/2szncu4",
+   "imageId": "split_hr",
+   "baggage": {
+    "personalItem": 0,
+    "cabinBag": 1,
+    "checkedBag": 0
+   },
+   "outbound": {
+    "from": "LJU",
+    "to": "SPU",
+    "departureTime": "2026-10-22T00:55:00",
+    "arrivalTime": "2026-10-22T15:35:00",
+    "durationSeconds": 52800,
+    "stops": 1,
+    "route": [
+     "LJU",
+     "IST",
+     "SPU"
+    ],
+    "cabinClass": "Economy",
+    "segments": [
+     {
+      "from": "LJU",
+      "to": "IST",
+      "fromCity": "Ljubljana",
+      "toCity": "Istanbul",
+      "fromName": "Ljubljana Nikola Tesla",
+      "toName": "Istanbul Airport",
+      "fromCountry": "Slovenia",
+      "toCountry": "Turkey",
+      "departureTime": "2026-10-22T00:55:00",
+      "arrivalTime": "2026-10-22T03:40:00",
+      "durationSeconds": 6300,
+      "carrier": "JP",
+      "carrierName": "Air Slovenia",
+      "flightNumber": "JP426",
+      "cabinClass": "Economy"
+     },
+     {
+      "from": "IST",
+      "to": "SPU",
+      "fromCity": "Istanbul",
+      "toCity": "Split",
+      "fromName": "Istanbul Airport",
+      "toName": "Split",
+      "fromCountry": "Turkey",
+      "toCountry": "Croatia",
+      "departureTime": "2026-10-22T14:45:00",
+      "arrivalTime": "2026-10-22T15:35:00",
+      "durationSeconds": 6600,
+      "carrier": "4O",
+      "carrierName": "Air Croatia",
+      "flightNumber": "4O401",
+      "cabinClass": "Economy"
+     }
+    ]
+   },
+   "inbound": null
+  },
+  {
+   "id": "003c170f510c00006eac10ed_0|170f2309510d00000c9f42af_0",
+   "price": 274.0,
+   "priceFormatted": "274 EUR",
+   "totalDurationSeconds": 68100,
+   "bookingUrl": "https://kiwi.com/u/8fggy4",
+   "imageId": "split_hr",
+   "baggage": {
+    "personalItem": 0,
+    "cabinBag": 1,
+    "checkedBag": 0
+   },
+   "outbound": {
+    "from": "LJU",
+    "to": "SPU",
+    "departureTime": "2026-10-22T20:30:00",
+    "arrivalTime": "2026-10-23T15:25:00",
+    "durationSeconds": 68100,
+    "stops": 1,
+    "route": [
+     "LJU",
+     "IST",
+     "SPU"
+    ],
+    "cabinClass": "Economy",
+    "segments": [
+     {
+      "from": "LJU",
+      "to": "IST",
+      "fromCity": "Ljubljana",
+      "toCity": "Istanbul",
+      "fromName": "Ljubljana Nikola Tesla",
+      "toName": "Istanbul Airport",
+      "fromCountry": "Slovenia",
+      "toCountry": "Turkey",
+      "departureTime": "2026-10-22T20:30:00",
+      "arrivalTime": "2026-10-22T23:15:00",
+      "durationSeconds": 6300,
+      "carrier": "TK",
+      "carrierName": "Turkish Airlines",
+      "flightNumber": "TK1084",
+      "cabinClass": "Economy"
+     },
+     {
+      "from": "IST",
+      "to": "SPU",
+      "fromCity": "Istanbul",
+      "toCity": "Split",
+      "fromName": "Istanbul Airport",
+      "toName": "Split",
+      "fromCountry": "Turkey",
+      "toCountry": "Croatia",
+      "departureTime": "2026-10-23T14:35:00",
+      "arrivalTime": "2026-10-23T15:25:00",
+      "durationSeconds": 6600,
+      "carrier": "4O",
+      "carrierName": "Air Croatia",
+      "flightNumber": "4O401",
+      "cabinClass": "Economy"
+     }
+    ]
+   },
+   "inbound": null
+  }
+ ],
+ "searchTimeMs": 3973,
+ "error": null
+}

@@ -1,0 +1,135 @@
+[
+ {
+  "place_id": 900000089,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "way",
+  "osm_id": 900000090,
+  "lat": "31.2401683",
+  "lon": "176.4979446",
+  "category": "railway",
+  "type": "station",
+  "place_rank": 30,
+  "importance": 0.3862077567270856,
+  "addresstype": "railway",
+  "name": "Eastbank",
+  "display_name": "Eastbank, Harbour Avenue Tunnel, Saltmarsh, Eastbank District, Riverside, Portvale, 71204, Norland",
+  "extratags": {
+   "subway": "yes",
+   "covered": "yes",
+   "network": "Portvale Metro",
+   "station": "subway",
+   "wikidata": "Q900000302",
+   "wikipedia": "en:Eastbank Station",
+   "public_transport": "station"
+  },
+  "boundingbox": [
+   "31.2397773",
+   "31.2405592",
+   "176.4970966",
+   "176.4987927"
+  ]
+ },
+ {
+  "place_id": 900000091,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "node",
+  "osm_id": 900000092,
+  "lat": "31.2369216",
+  "lon": "176.4979194",
+  "category": "railway",
+  "type": "station",
+  "place_rank": 30,
+  "importance": 0.3862077567270856,
+  "addresstype": "railway",
+  "name": "Eastbank",
+  "display_name": "Eastbank, Garden Bridge Road, Eastbank, Eastbank District, Riverside, Portvale, 71205, Norland",
+  "extratags": {
+   "subway": "yes",
+   "network": "Portvale Metro",
+   "station": "subway",
+   "wikipedia": "en:Eastbank (metro)",
+   "public_transport": "station"
+  },
+  "boundingbox": [
+   "31.2319216",
+   "31.2419216",
+   "176.4929194",
+   "176.5029194"
+  ]
+ },
+ {
+  "place_id": 900000093,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "relation",
+  "osm_id": 900000094,
+  "lat": "31.2393362",
+  "lon": "176.5212637",
+  "category": "boundary",
+  "type": "administrative",
+  "place_rank": 16,
+  "importance": 0.3626429788867404,
+  "addresstype": "suburb",
+  "name": "Eastbank District",
+  "display_name": "Eastbank District, Riverside, Portvale, 71205, Norland",
+  "extratags": {
+   "capital": "8",
+   "place:XN": "subdistrict",
+   "wikidata": "Q900000303",
+   "wikipedia": "en:Eastbank District",
+   "population": "98300",
+   "linked_place": "suburb",
+   "division_code": "990105005000",
+   "admin_level": "8"
+  },
+  "boundingbox": [
+   "31.2254751",
+   "31.2494795",
+   "176.4888963",
+   "176.5293907"
+  ]
+ },
+ {
+  "place_id": 900000095,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "node",
+  "osm_id": 900000096,
+  "lat": "35.4707766",
+  "lon": "158.8535550",
+  "category": "place",
+  "type": "village",
+  "place_rank": 19,
+  "importance": 0.14672317158770118,
+  "addresstype": "village",
+  "name": "Eastbank",
+  "display_name": "Eastbank, Linford County, Dunholt Prefecture, Wolderland, Norland",
+  "extratags": null,
+  "boundingbox": [
+   "35.4507766",
+   "35.4907766",
+   "158.8335550",
+   "158.8735550"
+  ]
+ },
+ {
+  "place_id": 900000097,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "node",
+  "osm_id": 900000098,
+  "lat": "35.0267486",
+  "lon": "159.2873518",
+  "category": "place",
+  "type": "village",
+  "place_rank": 19,
+  "importance": 0.14672162432288086,
+  "addresstype": "village",
+  "name": "Eastbank",
+  "display_name": "Eastbank, Larchfield Town, Wealdon County, Dunholt Prefecture, Wolderland, Norland",
+  "extratags": null,
+  "boundingbox": [
+   "35.0067486",
+   "35.0467486",
+   "159.2673518",
+   "159.3073518"
+  ]
+ }
+]

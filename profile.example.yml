@@ -1,0 +1,23 @@
+# Copy to profile.yml (git-ignored) and edit. The values below are placeholders.
+home_airports: [IST]
+nearby_airports: [SAW]
+currency: EUR
+travellers: {adults: 1, children: 0, infants: 0}
+cabin: economy
+baggage: carry_on
+max_stops: 1
+max_leg_hours: 24
+avoid_airlines: []
+# Flight bars every view starts from; leave them out to keep them off. Times are local, in quotes.
+same_airport: false            # true: no change of airport at a connection
+no_night: false                # true: nothing leaves or lands from 00:00 to 06:00
+# workday_depart_after: "18:00"   # Monday to Friday, leave no earlier than this
+# arrive_before_workday: "22:00"  # on the eve of Monday to Friday, land by this
+not_in_air: []                 # e.g. ["2030-12-31T23:00/2031-01-01T01:00"]: on the ground at New Year
+# passport: XX                 # citizenship (ISO code), for the agent to judge visas and transits
+avoid_transit: []              # no connection in: schengen, country codes (DE), airport codes (IST)
+stays:
+  adults: 2
+  min_rating: 8.0
+  must_have: []
+  max_center_km: 15

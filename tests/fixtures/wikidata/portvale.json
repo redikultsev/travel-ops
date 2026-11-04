@@ -1,0 +1,27 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 900000099,
+    "ns": 0,
+    "title": "Q900000101",
+    "index": 1,
+    "coordinates": [
+     {
+      "lat": 31.2325,
+      "lon": 176.46916667,
+      "primary": true,
+      "globe": "earth"
+     }
+    ]
+   },
+   {
+    "pageid": 900000100,
+    "ns": 0,
+    "title": "Q900000102",
+    "index": 2
+   }
+  ]
+ }
+}

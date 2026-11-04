@@ -1,0 +1,35 @@
+{
+ "results": [
+  {
+   "id": 900000085,
+   "name": "Threepeaks",
+   "latitude": 44.33333,
+   "longitude": 179.58333,
+   "elevation": 235.0,
+   "feature_code": "PPL",
+   "country_code": "XN",
+   "admin1_id": 900000086,
+   "admin2_id": 900000087,
+   "timezone": "Etc/GMT-11",
+   "country_id": 900000004,
+   "country": "Norland",
+   "admin1": "Thornvale",
+   "admin2": "Chalcot County"
+  },
+  {
+   "id": 900000088,
+   "name": "Threepeakton",
+   "latitude": 44.35049,
+   "longitude": 179.53341,
+   "elevation": 226.0,
+   "feature_code": "PPL",
+   "country_code": "XN",
+   "admin1_id": 900000086,
+   "timezone": "Etc/GMT-11",
+   "country_id": 900000004,
+   "country": "Norland",
+   "admin1": "Thornvale"
+  }
+ ],
+ "generationtime_ms": 0.2155304
+}

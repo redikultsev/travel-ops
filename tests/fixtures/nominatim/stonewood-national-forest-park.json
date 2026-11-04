@@ -1,0 +1,25 @@
+[
+ {
+  "osm_type": "relation",
+  "lat": "29.327",
+  "lon": "165.44",
+  "category": "boundary",
+  "type": "national_park",
+  "importance": 0.5,
+  "addresstype": "national_park",
+  "name": "Stonewood National Forest Park",
+  "display_name": "Stonewood National Forest Park, Fernhill District, Ashgrove, Larkspur, Norland",
+  "address": {
+   "state": "Larkspur",
+   "country": "Norland",
+   "country_code": "xn"
+  },
+  "extratags": {},
+  "boundingbox": [
+   "29.28",
+   "29.37",
+   "165.38",
+   "165.5"
+  ]
+ }
+]
