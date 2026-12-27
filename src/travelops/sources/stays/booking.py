@@ -34,6 +34,7 @@ WHY = {
     "than its cards show",
     "end": "the walk read Booking's list to its end, but some it counts show a price above the ceiling: its filter "
     "goes by another price than its cards show",
+    "time": "partial results: the time for one answer ran out before the walk's end",
     "fault": "Booking failed on a page (HTTP 5xx)",
     "stray": "Booking answered a page with something other than results",
 }
@@ -201,7 +202,7 @@ class Source:
         self.asked, self.walked, self.ended = bool(query.max_night_eur), False, None
 
         async def page(low, top):
-            response = await ctx.net.request(
+            response = await ctx.in_time(ctx.net.request(
                 self.name,
                 "GET",
                 URL,
@@ -211,7 +212,7 @@ class Source:
                 # No user-agent header: with the headless browser's own one Booking served a page without results.
                 headers={"accept-language": "en-GB,en;q=0.9"},
                 blocked_if=challenge,
-            )
+            ))
             if response.status >= 500:
                 # Booking's own fault page: the walk stops there, and parse says how far it got.
                 faults.append(response.status)
@@ -248,7 +249,13 @@ class Source:
             if number and self._spent(ctx):
                 self.ended = "budget"
                 return
-            body = await page(low, high)
+            try:
+                body = await page(low, high)
+            except TimeoutError:
+                if not number:
+                    raise
+                self.ended = "time"
+                return
             if body is None:
                 self.ended = "fault"
                 return
@@ -486,7 +493,7 @@ class Source:
                 f"under {ceiling:.0f} EUR for the stay Booking counts {counted}; {read} were read showing a price under "
                 f"it ({len(unique)} seen in all): not all of it. "
                 + (f"Why: {WHY[self.ended]}." if self.ended in WHY else "Why: not known from the pages alone.")
-                + (f" {NARROWER[0].upper()}{NARROWER[1:]}." if self.ended in ("pages", "ceiling", "end") else "")
+                + (f" {NARROWER[0].upper()}{NARROWER[1:]}." if self.ended in ("pages", "time", "ceiling", "end") else "")
             ]
         elif counted is not None and counted > len(unique):
             reach = [f"the {counted - len(unique)} not seen are dearer than the last page: lower max_total to reach them"]

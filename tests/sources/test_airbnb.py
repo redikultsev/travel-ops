@@ -314,6 +314,35 @@ async def test_a_band_with_more_than_airbnb_pages_through_is_halved_and_short_re
     assert "not all of it" in parsed.notes[0]
 
 
+async def test_a_sweep_out_of_time_returns_the_pages_it_read_and_says_so():
+    import asyncio
+    import time
+    from dataclasses import replace
+
+    from travelops.sources.base import SPARE
+
+    page = recorded() + b'"searchButtonText":"Show 60 places""pageCursors":["c0","c1","c2","c3"]'
+
+    class Net:
+        calls = 0
+
+        async def request(self, *args, **kw):
+            self.calls += 1
+            if self.calls > 2:
+                await asyncio.sleep(60)  # the wait for our own spacing, or a slow page
+            return Response(200, page)
+
+    asked = replace(QUERY, max_night_eur=200.0)
+    source = Source()
+    raws = await source.fetch(asked, Context(Net(), None, lambda: NOW, time.monotonic() + SPARE + 0.2))
+    parsed = source.parse(raws, asked, NOW)
+    assert len(raws) == 2 and len(parsed.offers) == 18, "what was read is kept"
+    assert not parsed.coverage.complete and parsed.coverage.why == "time"
+    assert any(n.startswith("partial results: the time for one answer ran out") for n in parsed.notes)
+    with pytest.raises(TimeoutError):  # nothing read yet: a timeout, not an empty answer
+        await Source().fetch(asked, Context(Net(), None, lambda: NOW, time.monotonic()))
+
+
 def test_a_total_before_taxes_is_said_and_airbnbs_fees_are_in_it():
     """Airbnb's details say "€76.95 total before taxes" of most cards (3,241 of 5,277 kept to 2026-10-26) and
     nothing of the rest; the page says once that its prices include all fees."""

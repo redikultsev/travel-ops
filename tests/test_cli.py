@@ -73,6 +73,7 @@ def test_mcp_over_http_is_asked_for():
     assert cli.parser().parse_args(["mcp"]).http is False, "standard input and output stay the default"
     args = cli.parser().parse_args(["mcp", "--http", "--host", "0.0.0.0"])
     assert (args.http, args.host, args.port) == (True, "0.0.0.0", 8765)
+    assert args.answer_within == cli.ANSWER_WITHIN < 600, "inside the ten minutes a client gives one call"
 
 
 def ground_args(*more):

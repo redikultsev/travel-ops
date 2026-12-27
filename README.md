@@ -78,7 +78,9 @@ Other clients take the same command in their own configuration. Outside this fol
 instructions but not `AGENTS.md` and `modes/`: point it at them if your client allows it.
 
 Over HTTP, `travelops mcp --http` answers at `/mcp` on `127.0.0.1:8765`: one POST per tool call, JSON in and out, no
-session. It has no authentication, so keep it where only the intended client can reach it.
+session. It has no authentication, so keep it where only the intended client can reach it. One search takes at most 500
+seconds there (`--answer-within SECONDS`, 0 for no limit), because clients give a call ten minutes: Airbnb and Booking then
+hand over the pages they have read, and a source with nothing yet is a `timeout` that `resume_search` asks again.
 
 ### Tools
 
@@ -225,7 +227,7 @@ prices. Delete the profile directory to search anonymously.
 | [Trip.com](docs/sources/tripcom.md) | `tripcom` | Stays in Asia and worldwide; first page, one room per hotel | A browser opens its results page |
 | [Google Hotels](docs/sources/googlehotels.md) | `googlehotels` | Stays; about 70 hotels a search, every seller's price in `compare_stays` | The call its own page makes |
 | [Tutu](docs/sources/tutu-ground.md) | `tutu` | Trains and buses; Russia and the CIS, some international buses | Tutu's read-only MCP server |
-| [12Go](docs/sources/12go.md) | `12go` | Trains, buses, ferries; Turkey, south-east Asia, parts of the Balkans | 12Go's public MCP server |
+| [12Go](docs/sources/12go.md) | `12go` | Trains, buses, ferries; Turkey, China, south-east Asia, parts of the Balkans | 12Go's public MCP server |
 | [FlixBus](docs/sources/flixbus.md) | `flixbus` | Buses and trains; Europe and North America, partner carriers included | FlixBus's shop JSON |
 
 Sites may limit or block automated requests. Each source has its own request spacing, from 3 to 20 seconds, and a refusal

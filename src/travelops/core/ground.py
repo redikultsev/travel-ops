@@ -25,7 +25,9 @@ class GroundQuery:
 
 @dataclass(frozen=True)
 class Ride:
-    """One vehicle from one station to another. A time without a zone is the local time the source printed."""
+    """One vehicle from one station to another. A time without a zone is the local time the source printed. A source
+    that sells several vehicles as one trip without saying where it changes gives one ride, their modes joined by
+    "+" ("bus+ferry")."""
 
     mode: str
     origin: str
@@ -50,8 +52,12 @@ class GroundOffer:
     classes: dict[str, Money] = field(default_factory=dict)
     rating: float | None = None  # 0-10, of the carrier or the train
     reviews: int | None = None
+    minutes: int | None = None  # the length the source states, when its times have no zone
+    changes: int | None = None  # as the source states them, when its one ride stands for several vehicles
 
     def duration_min(self) -> int | None:
+        if self.minutes is not None:
+            return self.minutes
         first, last = self.rides[0].departs, self.rides[-1].arrives
         if first.tzinfo is None or last.tzinfo is None:
             return None  # local times of two places say nothing of the hours between them
@@ -61,21 +67,3 @@ class GroundOffer:
 def folded(text: str) -> str:
     """Lower case without accents, for comparing a place with a station name."""
     return "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
-
-
-def through_stops(offers: list[GroundOffer], destination: str) -> tuple[list[GroundOffer], set[str]]:
-    """Drop the offers that are a ride to a stop short of the place, when the same vehicle also has an offer to the
-    place: one bus sold to every stop on its way is one choice, and the earlier stop is not where the human goes.
-    Returns what is kept and the stops dropped."""
-    place = folded(destination)
-    reaching = {(o.rides[0].origin, o.rides[0].departs) for o in offers if place in folded(o.rides[-1].destination)}
-    kept, dropped = [], set()
-    for offer in offers:
-        if (
-            place not in folded(offer.rides[-1].destination)
-            and (offer.rides[0].origin, offer.rides[0].departs) in reaching
-        ):
-            dropped.add(offer.rides[-1].destination)
-        else:
-            kept.append(offer)
-    return kept, dropped

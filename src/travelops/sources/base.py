@@ -3,9 +3,11 @@
 
 from __future__ import annotations
 
+import asyncio
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Callable, Generic, Protocol, TypeVar
+from typing import Awaitable, Callable, Generic, Protocol, TypeVar
 
 from ..net.browser import BrowserSessions
 from ..net.client import Net
@@ -32,11 +34,23 @@ class ArgumentsRejected(Exception):
     """The site rejected the arguments we sent as invalid: our bug, not an answer about the trip."""
 
 
+# Seconds a source that reads many pages keeps for handing over what it has read before its run is cut.
+SPARE = 5.0
+
+
 @dataclass
 class Context:
     net: Net
     browser: BrowserSessions
     now: Callable[[], datetime]
+    until: float | None = None  # when this run is cut, by `time.monotonic()`; None: never
+
+    async def in_time(self, page: Awaitable):
+        """`page`, or a TimeoutError shortly before the run is cut: a source with pages already read then returns
+        them instead of losing them all to the cut."""
+        if self.until is None:
+            return await page
+        return await asyncio.wait_for(page, max(0.0, self.until - SPARE - time.monotonic()))
 
 
 @dataclass

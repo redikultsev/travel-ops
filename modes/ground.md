@@ -12,7 +12,9 @@
    arrival, changes, carrier and train number when given, and the whole-party
    price with its seller and link. For a train say the price is "from": the
    cheapest class for everyone, and give the classes per seat (seat, open
-   berth, compartment, sleeper) when the human cares how they travel overnight.
+   berth, compartment, sleeper; 12Go gives the railway's own names) when the human
+   cares how they travel overnight. `Standing` is a ticket without a seat: say so.
+   A ride by `bus+ferry` is one ticket for both.
 4. Follow-ups go to `refine_ground`: only trains or only buses (`modes`), times of
    day, direct only (`max_changes=0`), a price ceiling, order by duration or
    departure. A ride without a duration has local times only; work the length

@@ -634,11 +634,12 @@ GROUND = (
     "Trains and buses between two places on one day, one way: for a return, search the other way on its day. "
     "Places are names in Latin script (Ljubljana, Sarajevo, Moscow); each source says which place it understood, "
     "and stations name where a ride really starts and ends. `modes`: train, bus, ferry, van (a shared minibus), "
-    "default train and bus. Prices are for the whole party. A train price is `price_from`: the cheapest class "
-    "for everyone, which the party may not all get; `classes_per_seat` gives one seat in each class (seat, "
-    "open_berth, compartment, sleeper). Sources: tutu (Russia and the CIS, some international buses), 12go "
-    "(Turkey, south-east Asia, parts of the Balkans, ferries), flixbus (Europe and North America, with partner "
-    "carriers). Flights are not here: use the flight tools. "
+    "default train and bus. Prices are for the whole party. `price_from` marks the price of the "
+    "cheapest class, which the party may not all get; `classes_per_seat` gives one seat in each class (tutu: seat, "
+    "open_berth, compartment, sleeper; 12go: as the railway names it, `Standing` is a ticket without a seat). A ride "
+    "whose `mode` is `bus+ferry` is one ticket for both; `changes` counts them. Sources: tutu (Russia and the CIS, "
+    "some international buses), 12go (Turkey, China, south-east Asia, parts of the Balkans, ferries), flixbus "
+    "(Europe and North America, with partner carriers). Flights are not here: use the flight tools. "
 )
 TRIP = (
     "Whole trip in one call: flights from `origin` (IATA codes, e.g. LJU or a city code such as MOW) to the airports "
@@ -671,15 +672,21 @@ SEPARATE = (
 
 
 def create_server(
-    root: Path | None = None, proxy: str | None = None, *, app: App | None = None, searches: Searches | None = None
+    root: Path | None = None,
+    proxy: str | None = None,
+    *,
+    app: App | None = None,
+    searches: Searches | None = None,
+    within: float | None = None,
 ) -> MCPServer[App]:
+    """`within`: the most seconds one search may take (see `Searches`)."""
     root = home() if root is None else Path(root)
     tools = Tools(app, searches)
 
     @asynccontextmanager
     async def lifespan(server):
         tools.app = app if app is not None else build(root, proxy)
-        tools.searches = tools.searches or Searches(tools.app)
+        tools.searches = tools.searches or Searches(tools.app, within=within)
         try:
             yield tools.app
         finally:

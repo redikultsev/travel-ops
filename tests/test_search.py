@@ -1,4 +1,5 @@
 import asyncio
+import time
 from datetime import date, datetime, timezone
 
 from travelops.core.flights import Baggage, Fare, FlightOffer, FlightQuery, Itinerary, Segment, at_airport
@@ -112,6 +113,43 @@ async def test_request_spacing_does_not_eat_the_answer_deadline():
     assert deadline(Good(), Q, ctx, 120, runs=3) == 120 + 6 * 40
     limiter.blocked("good")
     assert deadline(Good(), Q, ctx, 120) == 120 + 2 * 70, "a slowed bucket waits longer"
+    assert deadline(Good(), Q, ctx, 120, within=150) == 150, "never past the time the caller waits"
+
+
+async def test_a_source_reading_pages_hands_over_what_it_has_before_the_caller_stops_waiting(monkeypatch):
+    """One source still reads when the time for the answer runs out: its pages so far are kept, and one with
+    nothing to hand over is a timeout. The search itself ends in time with both reported."""
+    from travelops.sources import base
+
+    monkeypatch.setattr(base, "SPARE", 0.05)
+
+    class Pages(Good):
+        name = "pages"
+
+        async def fetch(self, q, ctx):
+            raws = []
+            while True:
+                try:
+                    raws.append(await ctx.in_time(asyncio.sleep(0.04, b"x")))
+                except TimeoutError:
+                    return raws
+
+        def parse(self, raws, query, seen_at):
+            return Parsed([an_offer(self.name)], [f"{len(raws) > 1}"])
+
+    class Hangs(Good):
+        name = "hangs"
+
+        async def fetch(self, q, ctx):
+            await asyncio.sleep(60)
+
+    ctx = Context(net=None, browser=None, now=lambda: NOW)
+    started = time.monotonic()
+    result = await search_flights(Q, [Pages(), Hangs()], ctx, Rates("EUR", {}, "d"), "EUR", within=0.3)
+    assert time.monotonic() - started < 2
+    pages, hangs = result.reports
+    assert pages.status is Status.OK and pages.notes == ["True"] and len(result.cards) == 1
+    assert hangs.status is Status.TIMEOUT
 
 
 async def test_a_route_that_fails_costs_only_that_route():
@@ -173,13 +211,7 @@ async def test_a_note_that_narrows_the_answer_names_its_route():
                 ["requested cabin: economy", "26 one-way halves were left out", "LJU-SPU: results truncated: 30 of 62"],
             )
 
-    class Ctx:
-        net = None
-
-        def now(self):
-            return None
-
-    _, report = await run_source(Source(), Query(("LJU",), ("SPU",), date(2026, 10, 22)), Ctx(), 5, "LJU-SPU")
+    _, report = await run_source(Source(), Query(("LJU",), ("SPU",), date(2026, 10, 22)), Context(None, None, lambda: None), 5, "LJU-SPU")
     assert report.notes == [
         "requested cabin: economy",
         "LJU-SPU: 26 one-way halves were left out",
@@ -233,14 +265,8 @@ async def test_a_route_note_of_a_shifted_date_gains_the_date():
         def parse(self, raws, query, seen_at):
             return Parsed([object()], ["LJU-SPU: results truncated: 30 of 62", "26 halves were left out"])
 
-    class Ctx:
-        net = None
-
-        def now(self):
-            return None
-
     _, report = await run_source(
-        Source(), Query(("LJU",), ("SPU",), date(2026, 10, 21)), Ctx(), 5, "2026-10-21 LJU-SPU"
+        Source(), Query(("LJU",), ("SPU",), date(2026, 10, 21)), Context(None, None, lambda: None), 5, "2026-10-21 LJU-SPU"
     )
     assert report.notes == [
         "2026-10-21: LJU-SPU: results truncated: 30 of 62",
@@ -276,14 +302,8 @@ async def test_offers_to_another_city_than_asked_are_left_out_and_said():
         def parse(self, raws, query, seen_at):
             return Parsed([good, stray, same_city], [])
 
-    class Ctx:
-        net = None
-
-        def now(self):
-            return None
-
     query = Query(("LJU",), ("LIS", "IST"), date(2026, 11, 12))
-    found, report = await run_source(Source(), query, Ctx(), 5, screen=on_the_route)
+    found, report = await run_source(Source(), query, Context(None, None, lambda: None), 5, screen=on_the_route)
     assert found == [good, same_city], "Sabiha Gokcen serves Istanbul; Pulkovo does not serve Lisbon"
     assert report.offers == 2 and "1 offers fly elsewhere than asked (LED)" in report.notes[0]
 

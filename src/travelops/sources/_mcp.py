@@ -13,7 +13,12 @@ HEADERS = {"content-type": "application/json", "accept": "application/json, text
 
 
 class Refused(ParseError):
-    """The tool answered, with a refusal in words: an unknown place, a date out of range."""
+    """The tool answered, with a refusal in words: an unknown place, a date out of range. `reason` is the server's
+    own code for it, when it gives one."""
+
+    def __init__(self, text: str, reason: str | None = None) -> None:
+        super().__init__(text)
+        self.reason = reason
 
 
 def envelope(raw: bytes) -> dict:
@@ -114,7 +119,10 @@ class Server:
         if result.get("isError"):
             if any("input validation failed" in text.lower() for text in texts):
                 raise ArgumentsRejected(f"{self.source} rejected our arguments: {'; '.join(texts)[:300]}")
-            raise Refused(f"{self.source} refused the query: {'; '.join(texts)[:300]}")
+            said = result.get("structuredContent")
+            said = said if isinstance(said, dict) else {}
+            words = said.get("message") or "; ".join(texts)
+            raise Refused(f"{self.source} refused the query: {words[:300]}", said.get("reason_code"))
         if result.get("structuredContent") is not None:
             return result["structuredContent"]
         for text in texts:

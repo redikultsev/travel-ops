@@ -38,6 +38,10 @@ CHEAP_SHARE = 0.25
 # the totals read all inside).
 BAND_PAGES = 15
 SWEEP_PAGES = 30
+LATE = (
+    "partial results: the time for one answer ran out, and the dearer listings were not all read; a lower max_total "
+    "reads all of a smaller part"
+)
 
 
 def band(totals: list[float]) -> int | None:
@@ -112,6 +116,7 @@ class Source:
     asked: bool = False
     counted: int | None = None  # Airbnb's count under the asked ceiling
     cut: bool = False  # the sweep ran out of pages before its bands did
+    late: bool = False  # it ran out of time
 
     async def fetch(self, query, ctx):
         if query.rooms != 1:
@@ -170,7 +175,7 @@ class Source:
         pages through is halved."""
         from ...net.client import Blocked
 
-        self.ceiling, self.asked, self.cut = ceiling, True, False
+        self.ceiling, self.asked, self.cut, self.late = ceiling, True, False, False
         raws, bands, leaves, left = [], [(0, ceiling)], [], SWEEP_PAGES
         whole: int | None = None
         while bands:
@@ -178,7 +183,13 @@ class Source:
             if left <= 0:
                 self.cut = True
                 break
-            body = await self._page(query, ctx, None, high, low)
+            try:
+                body = await self._page(query, ctx, None, high, low)
+            except TimeoutError:
+                if not raws:
+                    raise
+                self.cut = self.late = True
+                break
             left -= 1
             raws.append(body)
             count = places(body)
@@ -205,15 +216,15 @@ class Source:
                     raws.append(await self._page(query, ctx, cursor, high, low))
                 except Blocked:
                     raise
-                except Exception:
-                    self.cut = True
+                except Exception as exc:
+                    self.cut, self.late = True, self.late or isinstance(exc, TimeoutError)
                     break
                 left -= 1
         self.counted = whole if whole is not None and whole < 1000 else (sum(leaves) if not self.cut else None)
         return raws
 
     async def _page(self, query, ctx, cursor, ceiling=None, floor=None):
-        response = await ctx.net.request(
+        response = await ctx.in_time(ctx.net.request(
             self.name,
             "GET",
             "https://www.airbnb.com/s/" + quote(query.place, safe="") + "/homes",
@@ -233,7 +244,7 @@ class Source:
             headers={"accept-language": "en-US,en;q=0.9"},
             impersonate="chrome",
             blocked_if=challenge,
-        )
+        ))
         if response.status != 200:
             from ..base import ParseError
 
@@ -421,6 +432,7 @@ class Source:
             self.counted if self.asked else None,
             float(self.ceiling) if self.asked else None,
             self.asked and not self.cut and self.counted is not None and len(seen) >= self.counted,
+            "time" if self.late else None,
         )
         if not offers:
             if unpriced and not monthly:
@@ -449,6 +461,7 @@ class Source:
             list(offers.values()),
             [
                 coverage,
+                *([LATE] if self.late else []),
                 "amenities are not in search cards; stay_details reads them from the listing page",
                 _taxes_note(list(offers.values())),
                 *([f"{unpriced} listings showed a nightly rate only and were left out"] if unpriced else []),

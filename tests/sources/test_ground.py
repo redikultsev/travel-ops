@@ -5,14 +5,18 @@ from pathlib import Path
 import pytest
 
 from travelops.core.ground import GroundQuery
+from travelops.core.money import Rates
 from travelops.net.client import Response
-from travelops.sources.base import Context, NotConfigured
-from travelops.sources.ground import tutu
+from travelops.search import GroundSearch
+from travelops.serialize import ground_search_json
+from travelops.sources.base import Context, NotConfigured, SourceFault
+from travelops.sources.ground import tutu, twelvego
 from travelops.sources.ground.tutu import Source as Tutu
 from travelops.sources.ground.twelvego import Source as TwelveGo
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 NOW = datetime(2026, 10, 7, tzinfo=timezone.utc)
+RATES = Rates("EUR", {}, "offline-test")
 
 
 def raw(path: str) -> bytes:
@@ -78,19 +82,169 @@ async def test_tutu_calls_only_search_tools_with_russian_names(monkeypatch):
     assert "checkout_hint" not in json.loads(raws[1])["meta"]
 
 
-def test_12go_drops_stops_short_of_the_place_and_prices_each_seat():
-    query = GroundQuery("Ljubljana", "Sarajevo", date(2026, 11, 14), adults=2, modes=("train", "bus"))
-    parsed = TwelveGo().parse([raw("12go/ljubljana-sarajevo-2026-11-14.json")], query, NOW)
-    assert [str(o.price.amount) for o in parsed.offers] == ["60", "70"]
-    assert all(o.rides[-1].destination == "Sarajevo East Bus Station" for o in parsed.offers)
-    assert parsed.offers[0].duration_min() is None  # local times only
-    assert "rides to stops short of Sarajevo left out: Ustipraca" in parsed.notes
+PORTVALE = "12go/portvale-eastbank-2027-06-05.json"  # invented places, carriers and prices in the live shape
 
 
-def test_12go_keeps_modes_not_asked_out():
-    query = GroundQuery("Ljubljana", "Sarajevo", date(2026, 11, 14), modes=("train",))
-    parsed = TwelveGo().parse([raw("12go/ljubljana-sarajevo-2026-11-14.json")], query, NOW)
-    assert parsed.offers == [] and "also found by bus, not asked for" in parsed.notes
+def test_12go_makes_one_ride_of_a_departures_classes_and_prices_the_party():
+    query = GroundQuery("Portvale", "Eastbank", date(2027, 6, 5), adults=2)
+    parsed = TwelveGo().parse([raw(PORTVALE)], query, NOW)
+    trains = [o for o in parsed.offers if o.rides[0].mode == "train"]
+    morning, evening = trains
+    assert (str(morning.price.amount), morning.price.currency, morning.price_from) == ("25.0", "EUR", True)
+    assert {k: str(v.amount) for k, v in morning.classes.items()} == {
+        "Standing": "12.5",
+        "Second Class Seat": "12.5",
+        "First Class Seat": "20.1",
+    }
+    ride = morning.rides[0]
+    assert (ride.origin, ride.destination, ride.carrier) == ("Portvale North", "Eastbank Central", "Example Rail")
+    assert ride.departs == datetime(2027, 6, 5, 8, 30) and morning.duration_min() == 155, "local times, a stated length"
+    assert (morning.rating, morning.reviews) == (9.2, 130) and morning.link.kind == "results"
+    # One seat is left in second class and two travel: the price is the class both can have.
+    assert (
+        str(evening.price.amount) == "42.8" and not evening.price_from and list(evening.classes) == ["First Class Seat"]
+    )
+    assert "1 departures without 2 free seats in one class left out" in parsed.notes
+    assert "searched Portvale (XX) to Eastbank (XX)" in parsed.notes
+
+
+def test_12go_keeps_every_stop_of_the_place_and_a_bus_with_its_ferry():
+    query = GroundQuery("Portvale", "Eastbank", date(2027, 6, 5), adults=2, modes=("bus",))
+    parsed = TwelveGo().parse([raw(PORTVALE)], query, NOW)
+    buses = [o for o in parsed.offers if o.rides[0].mode == "bus"]
+    # 12Go knows which stops are in the place: one whose name does not say it is not a stop short of it.
+    assert [o.rides[0].destination for o in buses] == ["Eastbank Central", "Harbour Street 5"]
+    assert buses[0].rating is None and buses[0].reviews is None
+    (both,) = [o for o in parsed.offers if o not in buses]
+    assert both.rides[0].mode == "bus+ferry" and both.rides[0].destination == "Eastbank Pier" and both.changes == 1
+    assert "also found by avia, charter, train, not asked for" in parsed.notes
+    card = next(c for c in ground_search_json(_searched(query, [both]), RATES)["cards"])
+    assert card["modes"] == ["bus", "ferry"] and card["changes"] == 1 and card["duration_min"] == 390
+
+
+def _searched(query, offers):
+    return GroundSearch(query, "EUR", offers, [])
+
+
+def _row(at: str, name: str = "bus") -> dict:
+    row = json.loads(raw(PORTVALE))["departures"][6]
+    return dict(row, trip_ref=f"{name}/{at}", departure=f"2027-06-05T{at}", arrival="2027-06-05T23:59", modes=[name])
+
+
+class TwelveGoNet:
+    """12Go's server with a day of `rows`, answering as many at once as `room`."""
+
+    def __init__(self, rows, room, **extra):
+        self.rows, self.room, self.extra, self.calls = rows, room, extra, []
+
+    async def request(self, source, method, url, **kw):
+        if kw["json"].get("method") != "tools/call":
+            return Response(200, b'{"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2025-06-18"}}')
+        params = kw["json"]["params"]
+        asked = params["arguments"]
+        self.calls.append((params["name"], asked))
+        fit = [
+            row
+            for row in self.rows
+            if asked["vehicle"] in ("all", *row["modes"]) and row["departure"][11:16] >= asked.get("depart_after", "")
+        ]
+        answer = {
+            "status": "ok" if fit else "empty",
+            "reason_code": None if fit else "no_trips",
+            "total_count": len(fit),
+            "truncated": len(fit) > self.room,
+            "modes_found": sorted({mode for row in fit for mode in row["modes"]}),
+            "departures": fit[: self.room],
+            "next_step": "text for a model",
+            **self.extra,
+        }
+        return Response(200, json.dumps({"jsonrpc": "2.0", "id": 2, "result": {"structuredContent": answer}}).encode())
+
+
+async def _twelvego(net, query):
+    source = TwelveGo()
+    raws = await source.fetch(query, Context(net, None, lambda: NOW))
+    assert len(net.calls) <= source.max_requests(query) - 2, "two of them are the handshake"
+    return raws, source.parse(raws, query, NOW)
+
+
+async def test_12go_answers_a_quiet_route_in_one_request():
+    net = TwelveGoNet([_row("08:00"), _row("12:00")], 100)
+    raws, parsed = await _twelvego(net, GroundQuery("Portvale", "Eastbank", date(2027, 6, 5), adults=2))
+    ((tool, asked),) = net.calls
+    assert tool == "search_trips" and "next_step" not in json.loads(raws[0])
+    assert asked == {
+        "from": "Portvale",
+        "to": "Eastbank",
+        "date": "2027-06-05",
+        "seats": 2,
+        "currency": "EUR",
+        "lang": "en",
+        "limit": 100,
+        "vehicle": "all",
+        "sort": "cheapest",
+    }
+    assert len(parsed.offers) == 2
+
+
+async def test_12go_reads_the_day_of_each_mode_when_one_answer_does_not_hold_it():
+    rows = [_row(f"{hour:02}:00", "avia") for hour in range(4)] + [_row(f"{hour:02}:30") for hour in range(6, 12)]
+    net = TwelveGoNet(rows, 3)
+    _, parsed = await _twelvego(net, GroundQuery("Portvale", "Eastbank", date(2027, 6, 5)))
+    assert [(a["vehicle"], a.get("depart_after")) for _, a in net.calls] == [
+        ("all", None),
+        ("bus", None),
+        ("bus", "08:30"),
+        ("bus", "10:30"),
+    ], "no train was found, so none is asked; each answer starts at the last minute of the one before"
+    assert len(parsed.offers) == 6 and not any("truncated" in n for n in parsed.notes)
+
+
+async def test_12go_says_which_part_of_a_day_it_did_not_read():
+    rows = [_row(f"{minute // 60:02}:{minute % 60:02}") for minute in range(0, 600, 10)]
+    _, parsed = await _twelvego(TwelveGoNet(rows, 3), GroundQuery("Portvale", "Eastbank", date(2027, 6, 5)))
+    assert any(n.startswith("bus: results truncated: after 01:40") for n in parsed.notes)
+
+
+async def test_12go_takes_the_country_apart_from_the_name(monkeypatch):
+    class Found:
+        country_code = "XX"
+
+    async def locate(net, name):
+        assert name == "Portvale, Exampleland"
+        return [Found]
+
+    monkeypatch.setattr(twelvego, "locate", locate)
+    net = TwelveGoNet([_row("08:00")], 100)
+    await _twelvego(net, GroundQuery("Portvale, Exampleland", "Eastbank", date(2027, 6, 5)))
+    asked = net.calls[0][1]
+    assert (asked["from"], asked["from_country"], asked["to"]) == ("Portvale", "XX", "Eastbank")
+    assert "to_country" not in asked
+
+
+async def test_12go_naming_other_places_for_one_it_does_not_know_is_not_configured():
+    near = [{"id": "7p", "name": "Valmoor", "country_code": "XX", "kind": "city", "match": "none"}]
+    net = TwelveGoNet([], 100, reason_code="ambiguous_location", ambiguous_role="destination", candidates=near)
+    with pytest.raises(NotConfigured, match=r"'Valmora'.*7p is Valmoor \(XX, city\)"):
+        await _twelvego(net, GroundQuery("Portvale", "Valmora", date(2027, 6, 5)))
+
+
+async def test_12go_tells_our_question_from_its_own_trouble():
+    def refusing(reason):
+        said = {"status": "error", "reason_code": reason, "message": "no"}
+        result = {"isError": True, "structuredContent": said, "content": [{"type": "text", "text": json.dumps(said)}]}
+
+        class Net:
+            async def request(self, *args, **kw):
+                return Response(200, json.dumps({"jsonrpc": "2.0", "id": 2, "result": result}).encode())
+
+        return Context(Net(), None, lambda: NOW)
+
+    query = GroundQuery("Portvale", "Eastbank", date(2026, 1, 1))
+    with pytest.raises(NotConfigured, match="12go refused the query: no$"):
+        await TwelveGo().fetch(query, refusing("date_in_past"))
+    with pytest.raises(SourceFault):
+        await TwelveGo().fetch(query, refusing("search_unavailable"))
 
 
 async def test_12go_does_not_guess_children():
@@ -161,7 +315,6 @@ def test_tutu_refusing_every_place_is_not_configured_not_empty():
     query = GroundQuery("Milan", "Valmora", date(2027, 6, 14), modes=("train",))
     with pytest.raises(NotConfigured, match="no railway_id"):
         Tutu().parse([json.dumps({"mode": "train", "refused": refusal}).encode()], query, NOW)
-
 
 
 def _mcp_refusing(text: str):

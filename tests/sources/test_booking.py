@@ -109,6 +109,29 @@ async def test_a_walk_that_never_reaches_its_end_is_not_complete():
     assert any("not all of it" in n and "12 requests in 10 minutes" in n and "narrower search" in n for n in parsed.notes)
 
 
+async def test_a_walk_out_of_time_keeps_the_pages_it_read():
+    import asyncio
+    import time
+
+    from travelops.sources.base import SPARE
+
+    class Net:
+        calls = 0
+
+        async def request(self, *args, **kw):
+            self.calls += 1
+            if self.calls > 2:
+                await asyncio.sleep(60)
+            return Response(200, walk_page(range(10, 35), 60))
+
+    query = replace(QUERY, max_night_eur=500.0)
+    source = Source()
+    raws = await source.fetch(query, Context(Net(), Browser(), lambda: NOW, time.monotonic() + SPARE + 0.5))
+    parsed = source.parse(raws, query, NOW)
+    assert len(raws) == 2 and parsed.offers and parsed.coverage.why == "time"
+    assert any("partial results: the time for one answer ran out" in n for n in parsed.notes)
+
+
 async def test_children_need_actual_ages():
     with pytest.raises(NotConfigured):
         await Source().fetch(

@@ -26,6 +26,8 @@ from .searches import Running, Searches, minutes, shared_budgets
 
 JSON_LIMIT = 30  # cards in full with --json or --out; the rest come as one short line each, `--limit all` for all
 DATES = ("depart", "return_date", "checkin", "checkout")
+# Seconds one search may take over HTTP: clients give a call ten minutes at most, and geocoding and merging are extra.
+ANSWER_WITHIN = 500.0
 
 
 def day(value: str) -> date:
@@ -163,6 +165,13 @@ def parser():
     m.add_argument("--http", action="store_true", help="streamable HTTP at /mcp instead; no authentication")
     m.add_argument("--host", default="127.0.0.1", help="with --http: the address to listen on")
     m.add_argument("--port", type=int, default=8765, help="with --http: the port")
+    m.add_argument(
+        "--answer-within",
+        type=float,
+        default=ANSWER_WITHIN,
+        metavar="SECONDS",
+        help="with --http: the most one search may take; what is not read by then is reported so (0: no limit)",
+    )
     w = commands.add_parser("watch", help="price watches: saved searches repeated by `watch run`")
     actions = w.add_subparsers(dest="action", required=True)
     wa = actions.add_parser("add", help="save a watch; ARGUMENTS as the search tool takes them, in JSON")
@@ -1151,7 +1160,7 @@ def main(argv=None):
         if args.command == "mcp":
             from .mcp import create_server, serve_http
 
-            server = create_server(home())
+            server = create_server(home(), within=args.answer_within or None if args.http else None)
             if args.http:
                 serve_http(server, args.host, args.port)
             else:

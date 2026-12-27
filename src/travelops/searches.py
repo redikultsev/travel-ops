@@ -150,10 +150,12 @@ class Resumption:
 
 
 class Searches:
-    """`kinds` and `rates` are where a test puts its own searches and exchange rates."""
+    """`kinds` and `rates` are where a test puts its own searches and exchange rates. `within` is how many seconds
+    a search may take, for a caller that gives up waiting: a source still reading then hands over what it has, or
+    is a `timeout` that `resume` asks again."""
 
-    def __init__(self, app, kinds: dict[str, Kind] = KINDS, rates=load_rates):
-        self.app, self.kinds, self.rates = app, kinds, rates
+    def __init__(self, app, kinds: dict[str, Kind] = KINDS, rates=load_rates, within: float | None = None):
+        self.app, self.kinds, self.rates, self.within = app, kinds, rates, within
         self.running = Running(getattr(app, "data", None))
         # Searches this object started and that have not finished: id → kind. One cut short stays here.
         self.underway: dict[str, str] = {}
@@ -319,7 +321,14 @@ class Searches:
         try:
             with self.running.entry(f"{kind.name} search {ident}"):
                 return await kind.search(
-                    plan["query"], sources, app.ctx, rates, plan["currency"], sharing=sharing, arrived=arrived
+                    plan["query"],
+                    sources,
+                    app.ctx,
+                    rates,
+                    plan["currency"],
+                    sharing=sharing,
+                    arrived=arrived,
+                    within=self.within,
                 )
         except BaseException as exc:
             stored = app.results.get(ident)

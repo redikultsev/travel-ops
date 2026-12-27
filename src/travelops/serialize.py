@@ -219,8 +219,8 @@ def ground_search_json(search: GroundSearch, rates: Rates) -> dict:
                     }
                     for r in offer.rides
                 ],
-                "modes": sorted({r.mode for r in offer.rides}),
-                "changes": len(offer.rides) - 1,
+                "modes": sorted({mode for r in offer.rides for mode in r.mode.split("+")}),
+                "changes": len(offer.rides) - 1 if offer.changes is None else offer.changes,
                 "duration_min": offer.duration_min(),
                 "rating": offer.rating,
                 "reviews": offer.reviews,

@@ -1,0 +1,792 @@
+{
+ "vehicle": "all",
+ "status": "ok",
+ "reason_code": null,
+ "resolved_from": {
+  "query": "Portvale",
+  "id": "1p",
+  "name": "Portvale",
+  "kind": "city",
+  "country_code": "XX",
+  "country": "Exampleland",
+  "slug": "portvale",
+  "match": "exact_name",
+  "other_candidates": []
+ },
+ "resolved_to": {
+  "query": "Eastbank",
+  "id": "2p",
+  "name": "Eastbank",
+  "kind": "city",
+  "country_code": "XX",
+  "country": "Exampleland",
+  "slug": "eastbank",
+  "match": "exact_name",
+  "other_candidates": []
+ },
+ "total_count": 11,
+ "truncated": false,
+ "modes_found": [
+  "bus",
+  "train",
+  "ferry",
+  "charter",
+  "avia"
+ ],
+ "link": {
+  "url": "https://12go.example/en/travel/portvale/eastbank?date=2027-06-05&people=2",
+  "type": "route_search_page",
+  "note": "No link to a single trip is available."
+ },
+ "departures": [
+  {
+   "trip_ref": "XX00train0830standing/2027-06-05-08-30-00",
+   "trip_key": "XX00train0830standing",
+   "departure": "2027-06-05T08:30",
+   "arrival": "2027-06-05T11:05",
+   "departure_time": "08:30",
+   "duration_minutes": 155,
+   "from": {
+    "id": 11,
+    "name": "Portvale North",
+    "name_full": "Portvale North",
+    "slug": "portvale-north",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "to": {
+    "id": 21,
+    "name": "Eastbank Central",
+    "name_full": "Eastbank Central",
+    "slug": "eastbank-central",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "modes": [
+    "train"
+   ],
+   "mode_summary": "train",
+   "is_combination": false,
+   "operators": [
+    {
+     "id": 1,
+     "name": "Example Rail",
+     "slug": "example",
+     "rating": 4.6,
+     "rating_count": 130
+    }
+   ],
+   "operator": "Example Rail",
+   "class": "Standing",
+   "transfers": 0,
+   "is_bookable": true,
+   "not_bookable_reason": null,
+   "price_per_adult": {
+    "amount": 12.5,
+    "currency": "EUR"
+   },
+   "original_price_per_adult": null,
+   "discount": null,
+   "total_for_requested_seats": {
+    "amount": 25.0,
+    "currency": "EUR"
+   },
+   "seats_requested": 2,
+   "available_seats": 20,
+   "enough_seats": true,
+   "rating": 4.6,
+   "rating_count": 130,
+   "features": {
+    "confirmation": "instant",
+    "cancellation": "non_refundable",
+    "ticket": "Board with e-ticket on mobile",
+    "amenities": []
+   },
+   "is_generally_refundable": false,
+   "approximate_price": false
+  },
+  {
+   "trip_ref": "XX00train0830second00/2027-06-05-08-30-00",
+   "trip_key": "XX00train0830second00",
+   "departure": "2027-06-05T08:30",
+   "arrival": "2027-06-05T11:05",
+   "departure_time": "08:30",
+   "duration_minutes": 155,
+   "from": {
+    "id": 11,
+    "name": "Portvale North",
+    "name_full": "Portvale North",
+    "slug": "portvale-north",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "to": {
+    "id": 21,
+    "name": "Eastbank Central",
+    "name_full": "Eastbank Central",
+    "slug": "eastbank-central",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "modes": [
+    "train"
+   ],
+   "mode_summary": "train",
+   "is_combination": false,
+   "operators": [
+    {
+     "id": 1,
+     "name": "Example Rail",
+     "slug": "example",
+     "rating": 4.6,
+     "rating_count": 130
+    }
+   ],
+   "operator": "Example Rail",
+   "class": "Second Class Seat",
+   "transfers": 0,
+   "is_bookable": true,
+   "not_bookable_reason": null,
+   "price_per_adult": {
+    "amount": 12.5,
+    "currency": "EUR"
+   },
+   "original_price_per_adult": null,
+   "discount": null,
+   "total_for_requested_seats": {
+    "amount": 25.0,
+    "currency": "EUR"
+   },
+   "seats_requested": 2,
+   "available_seats": 20,
+   "enough_seats": true,
+   "rating": 4.6,
+   "rating_count": 130,
+   "features": {
+    "confirmation": "instant",
+    "cancellation": "non_refundable",
+    "ticket": "Board with e-ticket on mobile",
+    "amenities": []
+   },
+   "is_generally_refundable": false,
+   "approximate_price": false
+  },
+  {
+   "trip_ref": "XX00train0830first000/2027-06-05-08-30-00",
+   "trip_key": "XX00train0830first000",
+   "departure": "2027-06-05T08:30",
+   "arrival": "2027-06-05T11:05",
+   "departure_time": "08:30",
+   "duration_minutes": 155,
+   "from": {
+    "id": 11,
+    "name": "Portvale North",
+    "name_full": "Portvale North",
+    "slug": "portvale-north",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "to": {
+    "id": 21,
+    "name": "Eastbank Central",
+    "name_full": "Eastbank Central",
+    "slug": "eastbank-central",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "modes": [
+    "train"
+   ],
+   "mode_summary": "train",
+   "is_combination": false,
+   "operators": [
+    {
+     "id": 1,
+     "name": "Example Rail",
+     "slug": "example",
+     "rating": 4.6,
+     "rating_count": 130
+    }
+   ],
+   "operator": "Example Rail",
+   "class": "First Class Seat",
+   "transfers": 0,
+   "is_bookable": true,
+   "not_bookable_reason": null,
+   "price_per_adult": {
+    "amount": 20.1,
+    "currency": "EUR"
+   },
+   "original_price_per_adult": null,
+   "discount": null,
+   "total_for_requested_seats": {
+    "amount": 40.2,
+    "currency": "EUR"
+   },
+   "seats_requested": 2,
+   "available_seats": 20,
+   "enough_seats": true,
+   "rating": 4.6,
+   "rating_count": 130,
+   "features": {
+    "confirmation": "instant",
+    "cancellation": "non_refundable",
+    "ticket": "Board with e-ticket on mobile",
+    "amenities": []
+   },
+   "is_generally_refundable": false,
+   "approximate_price": false
+  },
+  {
+   "trip_ref": "XX00train1700second00/2027-06-05-17-00-00",
+   "trip_key": "XX00train1700second00",
+   "departure": "2027-06-05T17:00",
+   "arrival": "2027-06-05T19:20",
+   "departure_time": "17:00",
+   "duration_minutes": 140,
+   "from": {
+    "id": 11,
+    "name": "Portvale North",
+    "name_full": "Portvale North",
+    "slug": "portvale-north",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "to": {
+    "id": 21,
+    "name": "Eastbank Central",
+    "name_full": "Eastbank Central",
+    "slug": "eastbank-central",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "modes": [
+    "train"
+   ],
+   "mode_summary": "train",
+   "is_combination": false,
+   "operators": [
+    {
+     "id": 1,
+     "name": "Example Rail",
+     "slug": "example",
+     "rating": 4.6,
+     "rating_count": 130
+    }
+   ],
+   "operator": "Example Rail",
+   "class": "Second Class Seat",
+   "transfers": 0,
+   "is_bookable": true,
+   "not_bookable_reason": null,
+   "price_per_adult": {
+    "amount": 13.2,
+    "currency": "EUR"
+   },
+   "original_price_per_adult": null,
+   "discount": null,
+   "total_for_requested_seats": {
+    "amount": 26.4,
+    "currency": "EUR"
+   },
+   "seats_requested": 2,
+   "available_seats": 1,
+   "enough_seats": false,
+   "rating": 4.6,
+   "rating_count": 130,
+   "features": {
+    "confirmation": "instant",
+    "cancellation": "non_refundable",
+    "ticket": "Board with e-ticket on mobile",
+    "amenities": []
+   },
+   "is_generally_refundable": false,
+   "approximate_price": false
+  },
+  {
+   "trip_ref": "XX00train1700first000/2027-06-05-17-00-00",
+   "trip_key": "XX00train1700first000",
+   "departure": "2027-06-05T17:00",
+   "arrival": "2027-06-05T19:20",
+   "departure_time": "17:00",
+   "duration_minutes": 140,
+   "from": {
+    "id": 11,
+    "name": "Portvale North",
+    "name_full": "Portvale North",
+    "slug": "portvale-north",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "to": {
+    "id": 21,
+    "name": "Eastbank Central",
+    "name_full": "Eastbank Central",
+    "slug": "eastbank-central",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "modes": [
+    "train"
+   ],
+   "mode_summary": "train",
+   "is_combination": false,
+   "operators": [
+    {
+     "id": 1,
+     "name": "Example Rail",
+     "slug": "example",
+     "rating": 4.6,
+     "rating_count": 130
+    }
+   ],
+   "operator": "Example Rail",
+   "class": "First Class Seat",
+   "transfers": 0,
+   "is_bookable": true,
+   "not_bookable_reason": null,
+   "price_per_adult": {
+    "amount": 21.4,
+    "currency": "EUR"
+   },
+   "original_price_per_adult": null,
+   "discount": null,
+   "total_for_requested_seats": {
+    "amount": 42.8,
+    "currency": "EUR"
+   },
+   "seats_requested": 2,
+   "available_seats": 20,
+   "enough_seats": true,
+   "rating": 4.6,
+   "rating_count": 130,
+   "features": {
+    "confirmation": "instant",
+    "cancellation": "non_refundable",
+    "ticket": "Board with e-ticket on mobile",
+    "amenities": []
+   },
+   "is_generally_refundable": false,
+   "approximate_price": false
+  },
+  {
+   "trip_ref": "XX00train2100second00/2027-06-05-21-00-00",
+   "trip_key": "XX00train2100second00",
+   "departure": "2027-06-05T21:00",
+   "arrival": "2027-06-05T23:20",
+   "departure_time": "21:00",
+   "duration_minutes": 140,
+   "from": {
+    "id": 11,
+    "name": "Portvale North",
+    "name_full": "Portvale North",
+    "slug": "portvale-north",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "to": {
+    "id": 21,
+    "name": "Eastbank Central",
+    "name_full": "Eastbank Central",
+    "slug": "eastbank-central",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "modes": [
+    "train"
+   ],
+   "mode_summary": "train",
+   "is_combination": false,
+   "operators": [
+    {
+     "id": 1,
+     "name": "Example Rail",
+     "slug": "example",
+     "rating": 4.6,
+     "rating_count": 130
+    }
+   ],
+   "operator": "Example Rail",
+   "class": "Second Class Seat",
+   "transfers": 0,
+   "is_bookable": true,
+   "not_bookable_reason": null,
+   "price_per_adult": {
+    "amount": 13.2,
+    "currency": "EUR"
+   },
+   "original_price_per_adult": null,
+   "discount": null,
+   "total_for_requested_seats": {
+    "amount": 26.4,
+    "currency": "EUR"
+   },
+   "seats_requested": 2,
+   "available_seats": 1,
+   "enough_seats": false,
+   "rating": 4.6,
+   "rating_count": 130,
+   "features": {
+    "confirmation": "instant",
+    "cancellation": "non_refundable",
+    "ticket": "Board with e-ticket on mobile",
+    "amenities": []
+   },
+   "is_generally_refundable": false,
+   "approximate_price": false
+  },
+  {
+   "trip_ref": "XX00bus00830a00000000/2027-06-05-08-30-00",
+   "trip_key": "XX00bus00830a00000000",
+   "departure": "2027-06-05T08:30",
+   "arrival": "2027-06-05T12:40",
+   "departure_time": "08:30",
+   "duration_minutes": 250,
+   "from": {
+    "id": 12,
+    "name": "Portvale South",
+    "name_full": "Portvale South",
+    "slug": "portvale-south",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "to": {
+    "id": 21,
+    "name": "Eastbank Central",
+    "name_full": "Eastbank Central",
+    "slug": "eastbank-central",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "modes": [
+    "bus"
+   ],
+   "mode_summary": "bus",
+   "is_combination": false,
+   "operators": [
+    {
+     "id": 1,
+     "name": "Example Coaches",
+     "slug": "example",
+     "rating": null,
+     "rating_count": 0
+    }
+   ],
+   "operator": "Example Coaches",
+   "class": "Express",
+   "transfers": 0,
+   "is_bookable": true,
+   "not_bookable_reason": null,
+   "price_per_adult": {
+    "amount": 9.0,
+    "currency": "EUR"
+   },
+   "original_price_per_adult": null,
+   "discount": null,
+   "total_for_requested_seats": {
+    "amount": 18.0,
+    "currency": "EUR"
+   },
+   "seats_requested": 2,
+   "available_seats": 20,
+   "enough_seats": true,
+   "rating": null,
+   "rating_count": 0,
+   "features": {
+    "confirmation": "instant",
+    "cancellation": "non_refundable",
+    "ticket": "Board with e-ticket on mobile",
+    "amenities": []
+   },
+   "is_generally_refundable": false,
+   "approximate_price": false
+  },
+  {
+   "trip_ref": "XX00bus00830b00000000/2027-06-05-08-30-00",
+   "trip_key": "XX00bus00830b00000000",
+   "departure": "2027-06-05T08:30",
+   "arrival": "2027-06-05T12:40",
+   "departure_time": "08:30",
+   "duration_minutes": 250,
+   "from": {
+    "id": 12,
+    "name": "Portvale South",
+    "name_full": "Portvale South",
+    "slug": "portvale-south",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "to": {
+    "id": 22,
+    "name": "Harbour Street 5",
+    "name_full": "Harbour Street 5",
+    "slug": "harbour-street-5",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "modes": [
+    "bus"
+   ],
+   "mode_summary": "bus",
+   "is_combination": false,
+   "operators": [
+    {
+     "id": 1,
+     "name": "Example Coaches",
+     "slug": "example",
+     "rating": null,
+     "rating_count": 0
+    }
+   ],
+   "operator": "Example Coaches",
+   "class": "Express",
+   "transfers": 0,
+   "is_bookable": true,
+   "not_bookable_reason": null,
+   "price_per_adult": {
+    "amount": 9.5,
+    "currency": "EUR"
+   },
+   "original_price_per_adult": null,
+   "discount": null,
+   "total_for_requested_seats": {
+    "amount": 19.0,
+    "currency": "EUR"
+   },
+   "seats_requested": 2,
+   "available_seats": 20,
+   "enough_seats": true,
+   "rating": null,
+   "rating_count": 0,
+   "features": {
+    "confirmation": "instant",
+    "cancellation": "non_refundable",
+    "ticket": "Board with e-ticket on mobile",
+    "amenities": []
+   },
+   "is_generally_refundable": false,
+   "approximate_price": false
+  },
+  {
+   "trip_ref": "XX00busferry900000000/2027-06-05-09-00-00",
+   "trip_key": "XX00busferry900000000",
+   "departure": "2027-06-05T09:00",
+   "arrival": "2027-06-05T15:30",
+   "departure_time": "09:00",
+   "duration_minutes": 390,
+   "from": {
+    "id": 12,
+    "name": "Portvale South",
+    "name_full": "Portvale South",
+    "slug": "portvale-south",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "to": {
+    "id": 23,
+    "name": "Eastbank Pier",
+    "name_full": "Eastbank Pier",
+    "slug": "eastbank-pier",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "modes": [
+    "bus",
+    "ferry"
+   ],
+   "mode_summary": "bus + ferry",
+   "is_combination": true,
+   "operators": [
+    {
+     "id": 1,
+     "name": "Example Ferries",
+     "slug": "example",
+     "rating": 4.6,
+     "rating_count": 130
+    }
+   ],
+   "operator": "Example Ferries",
+   "class": "Economy",
+   "transfers": 0,
+   "is_bookable": true,
+   "not_bookable_reason": null,
+   "price_per_adult": {
+    "amount": 31.0,
+    "currency": "EUR"
+   },
+   "original_price_per_adult": null,
+   "discount": null,
+   "total_for_requested_seats": {
+    "amount": 62.0,
+    "currency": "EUR"
+   },
+   "seats_requested": 2,
+   "available_seats": 20,
+   "enough_seats": true,
+   "rating": 4.6,
+   "rating_count": 130,
+   "features": {
+    "confirmation": "instant",
+    "cancellation": "non_refundable",
+    "ticket": "Board with e-ticket on mobile",
+    "amenities": []
+   },
+   "is_generally_refundable": false,
+   "approximate_price": false
+  },
+  {
+   "trip_ref": "XX00charter0000000000/2027-06-05-00-00-00",
+   "trip_key": "XX00charter0000000000",
+   "departure": "2027-06-05T00:00",
+   "arrival": "2027-06-05T03:10",
+   "departure_time": "00:00",
+   "duration_minutes": 190,
+   "from": {
+    "id": 12,
+    "name": "Portvale South",
+    "name_full": "Portvale South",
+    "slug": "portvale-south",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "to": {
+    "id": 22,
+    "name": "Harbour Street 5",
+    "name_full": "Harbour Street 5",
+    "slug": "harbour-street-5",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "modes": [
+    "charter"
+   ],
+   "mode_summary": "charter",
+   "is_combination": false,
+   "operators": [
+    {
+     "id": 1,
+     "name": "Example Transfers",
+     "slug": "example",
+     "rating": 4.6,
+     "rating_count": 130
+    }
+   ],
+   "operator": "Example Transfers",
+   "class": "Minivan 7pax",
+   "transfers": 0,
+   "is_bookable": true,
+   "not_bookable_reason": null,
+   "price_per_adult": {
+    "amount": 240.0,
+    "currency": "EUR"
+   },
+   "original_price_per_adult": null,
+   "discount": null,
+   "total_for_requested_seats": {
+    "amount": 480.0,
+    "currency": "EUR"
+   },
+   "seats_requested": 2,
+   "available_seats": 20,
+   "enough_seats": true,
+   "rating": 4.6,
+   "rating_count": 130,
+   "features": {
+    "confirmation": "instant",
+    "cancellation": "non_refundable",
+    "ticket": "Board with e-ticket on mobile",
+    "amenities": []
+   },
+   "is_generally_refundable": false,
+   "approximate_price": false
+  },
+  {
+   "trip_ref": "XX00avia0000000000000/2027-06-05-10-00-00",
+   "trip_key": "XX00avia0000000000000",
+   "departure": "2027-06-05T10:00",
+   "arrival": "2027-06-05T11:00",
+   "departure_time": "10:00",
+   "duration_minutes": 60,
+   "from": {
+    "id": 31,
+    "name": "Portvale Airport",
+    "name_full": "Portvale Airport",
+    "slug": "portvale-airport",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "to": {
+    "id": 32,
+    "name": "Eastbank Airport",
+    "name_full": "Eastbank Airport",
+    "slug": "eastbank-airport",
+    "country_code": "XX",
+    "lat": null,
+    "lng": null
+   },
+   "modes": [
+    "avia"
+   ],
+   "mode_summary": "avia",
+   "is_combination": false,
+   "operators": [
+    {
+     "id": 1,
+     "name": "Example Air",
+     "slug": "example",
+     "rating": 4.6,
+     "rating_count": 130
+    }
+   ],
+   "operator": "Example Air",
+   "class": "Economy",
+   "transfers": 0,
+   "is_bookable": true,
+   "not_bookable_reason": null,
+   "price_per_adult": {
+    "amount": 80.0,
+    "currency": "EUR"
+   },
+   "original_price_per_adult": null,
+   "discount": null,
+   "total_for_requested_seats": {
+    "amount": 160.0,
+    "currency": "EUR"
+   },
+   "seats_requested": 2,
+   "available_seats": 20,
+   "enough_seats": true,
+   "rating": 4.6,
+   "rating_count": 130,
+   "features": {
+    "confirmation": "instant",
+    "cancellation": "non_refundable",
+    "ticket": "Board with e-ticket on mobile",
+    "amenities": []
+   },
+   "is_generally_refundable": false,
+   "approximate_price": false
+  }
+ ]
+}

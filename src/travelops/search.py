@@ -154,6 +154,7 @@ async def _run_source(source, query, ctx: Context, timeout: float, label, screen
             moment_iso(retry_after) if retry_after is not None else None,
         )
 
+    ctx = replace(ctx, until=time.monotonic() + timeout)
     try:
         raws = await asyncio.wait_for(source.fetch(query, ctx), timeout)
         got["raws"] = raws
@@ -245,13 +246,17 @@ def completed(offers: list) -> tuple[list, Counter]:
     return kept, dropped
 
 
-def deadline(source, query, ctx: Context, timeout: float, runs: int = 1) -> float:
+def deadline(
+    source, query, ctx: Context, timeout: float, runs: int = 1, within: float | None = None
+) -> float:
     """`timeout` is what the site may take to answer. Our own request spacing is added on top: every run of a
-    source waits in one queue, so without this a search over several dates would time out on its own politeness."""
+    source waits in one queue, so without this a search over several dates would time out on its own politeness.
+    `within` is how long the caller waits for the whole search: past it nobody hears the answer."""
+    longest = math.inf if within is None else within
     if not ctx.net:
-        return timeout
+        return min(timeout, longest)
     spacing = ctx.net.limiter.longest_wait(Limiter.bucket(source.name, ctx.net.exit), source.max_requests(query) * runs)
-    return timeout + spacing
+    return min(timeout + spacing, longest)
 
 
 async def by_source(runs: list[tuple], arrived: Arrived | None = None) -> list[tuple[list, SourceReport]]:
@@ -278,10 +283,12 @@ async def search_flights(
     timeout: float = 120,
     sharing: int = 1,
     arrived: Arrived | None = None,
+    within: float | None = None,
 ) -> FlightSearch:
     """Every date and every route is its own run of a source: one that fails costs that date or route only.
     `sharing` is how many searches run at once over the same sources: they wait in the same queues, so each
-    gets that much more time before it is called a timeout."""
+    gets that much more time before it is called a timeout. `within` is the most the whole search may
+    take, for a caller that stops listening."""
     dates = query.date_pairs()
     routes = [(o, d) for o in query.origins for d in query.destinations]
     jobs = []
@@ -305,7 +312,7 @@ async def search_flights(
             (
                 source,
                 [
-                    run_source(s, q, ctx, deadline(s, q, ctx, timeout, runs), label, on_the_route)
+                    run_source(s, q, ctx, deadline(s, q, ctx, timeout, runs, within), label, on_the_route)
                     for s, q, label in jobs
                     if s is source
                 ],
@@ -351,10 +358,11 @@ async def search_stays(
     timeout: float = 120,
     sharing: int = 1,
     arrived: Arrived | None = None,
+    within: float | None = None,
 ) -> StaySearch:
     asked = replace(query, max_night_eur=night_cap_eur(query, rates, currency))
     found = await by_source(
-        [(s, [run_source(s, asked, ctx, deadline(s, asked, ctx, timeout, sharing))]) for s in sources], arrived
+        [(s, [run_source(s, asked, ctx, deadline(s, asked, ctx, timeout, sharing, within))]) for s in sources], arrived
     )
     return assemble_stays(query, found, rates, currency)
 
@@ -373,11 +381,12 @@ async def search_ground(
     timeout: float = 120,
     sharing: int = 1,
     arrived: Arrived | None = None,
+    within: float | None = None,
 ) -> GroundSearch:
     """Each source answers for every mode it carries. Offers are not merged across sources: two sources name one
     station in two languages, and a bus at the same minute may be another company's."""
     found = await by_source(
-        [(s, [run_source(s, query, ctx, deadline(s, query, ctx, timeout, sharing))]) for s in sources], arrived
+        [(s, [run_source(s, query, ctx, deadline(s, query, ctx, timeout, sharing, within))]) for s in sources], arrived
     )
     return assemble_ground(query, found, rates, currency)
 
