@@ -1,4 +1,6 @@
+import asyncio
 import json
+import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -9,7 +11,7 @@ from travelops.core.money import Rates
 from travelops.net.client import Response
 from travelops.search import GroundSearch
 from travelops.serialize import ground_search_json
-from travelops.sources.base import Context, NotConfigured, SourceFault
+from travelops.sources.base import SPARE, Context, NotConfigured, SourceFault
 from travelops.sources.ground import tutu, twelvego
 from travelops.sources.ground.tutu import Source as Tutu
 from travelops.sources.ground.twelvego import Source as TwelveGo
@@ -204,6 +206,22 @@ async def test_12go_says_which_part_of_a_day_it_did_not_read():
     rows = [_row(f"{minute // 60:02}:{minute % 60:02}") for minute in range(0, 600, 10)]
     _, parsed = await _twelvego(TwelveGoNet(rows, 3), GroundQuery("Portvale", "Eastbank", date(2027, 6, 5)))
     assert any(n.startswith("bus: results truncated: after 01:40") for n in parsed.notes)
+
+
+async def test_12go_out_of_time_in_the_middle_of_a_day_hands_over_what_it_read():
+    class Stuck(TwelveGoNet):
+        async def request(self, source, method, url, **kw):
+            if kw["json"].get("method") == "tools/call" and len(self.calls) == 2:
+                await asyncio.sleep(60)
+            return await super().request(source, method, url, **kw)
+
+    query = GroundQuery("Portvale", "Eastbank", date(2027, 6, 5))
+    rows = [_row(f"{hour:02}:30") for hour in range(6, 18)]
+    source, started = TwelveGo(), time.monotonic()
+    raws = await source.fetch(query, Context(Stuck(rows, 3), None, lambda: NOW, until=started + SPARE + 0.2))
+    parsed = source.parse(raws, query, NOW)
+    assert time.monotonic() - started < 2 and len(raws) == 2 and parsed.offers
+    assert any(n.startswith("bus: results truncated: after 08:30") for n in parsed.notes)
 
 
 async def test_12go_takes_the_country_apart_from_the_name(monkeypatch):

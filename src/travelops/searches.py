@@ -290,7 +290,9 @@ class Searches:
             journal.search_started(stored.id, kind.name, query, plan["sources"], currency, refresh)
         self.underway[stored.id] = kind.name
         # `sharing`: searches of one call wait in the same queues, so each gets that much more time.
-        search = await self._kept(kind, stored.id, plan, found, stamps, rates, warning, sources, sharing)
+        search = await self._kept(
+            kind, stored.id, plan, found, stamps, rates, warning, sources, sharing, within=self.within
+        )
         result = self._finished(kind.to_json(search, rates), plan, stamps, warning)
         at = app.results.clock()
         app.results.rewrite(stored.id, result)
@@ -300,7 +302,7 @@ class Searches:
             journal.search_finished(stored.id, result)
         return Stored(stored.id, kind.name, at, json.loads(json.dumps(result, default=str)), fresh=True)
 
-    async def _kept(self, kind: Kind, ident: str, plan, found, stamps, rates, warning, sources, sharing=1):
+    async def _kept(self, kind: Kind, ident: str, plan, found, stamps, rates, warning, sources, sharing=1, *, within):
         """Search `sources`, keeping each one's offers and the result so far the moment it answers: a search cut
         short (a signal, a closed browser, a restart) leaves what arrived, the others `unfinished`."""
         app = self.app
@@ -328,7 +330,7 @@ class Searches:
                     plan["currency"],
                     sharing=sharing,
                     arrived=arrived,
-                    within=self.within,
+                    within=within,
                 )
         except BaseException as exc:
             stored = app.results.get(ident)
@@ -348,7 +350,9 @@ class Searches:
     def _assembled(self, kind: Kind, plan: dict, found: dict, stamps: dict, rates, warning) -> dict:
         """The result from what arrived so far; a source not heard from is `unfinished`."""
         pending = {
-            name: ([], SourceReport(name, Status.UNFINISHED, UNFINISHED)) for name in plan["sources"] if name not in found
+            name: ([], SourceReport(name, Status.UNFINISHED, UNFINISHED))
+            for name in plan["sources"]
+            if name not in found
         }
         parts = [found.get(name) or pending[name] for name in plan["sources"]]
         search = kind.assemble(plan["query"], parts, rates, plan["currency"])
@@ -412,20 +416,33 @@ class Searches:
         """Ask again the sources of a search that did not answer, and merge what they bring into the same search:
         the same `search_id`, every source's report, `searched_at` on each saying when it answered. Raises
         `NeedsConfirmation` before sending anything when the wait (until `retry_after`, then request spacing) is
-        over the profile's bar and `confirm` is not set."""
+        over the profile's bar and `confirm` is not set. Where the call must end `within` some seconds, the wait
+        counts against them: one that leaves less than half of them for the search is not waited out, confirmed or
+        not, and `not_yet` says from when to ask."""
         plan = self.resumption(search_id)
         stored, kind = plan.stored, self.kind(plan.stored.kind)
         if not plan.again:
             stored.result["resumed"] = {"asked_again": [], "note": "every source answered; nothing to ask again"}
             return stored
+        if self.within is not None and plan.wait > self.within / 2:
+            moments = {**dict.fromkeys(plan.again, time.time() + plan.wait), **plan.later}
+            stored.result["resumed"] = {
+                "asked_again": [],
+                "note": f"{plan.why()}: longer than this call may wait; resume the search then",
+                "not_yet": {name: until(moment) for name, moment in moments.items()},
+            }
+            return stored
         if plan.seconds > self.app.profile.confirm_over_seconds and not confirm:
             raise NeedsConfirmation(plan.seconds, plan.why())
+        within = None if self.within is None else self.within - max(0.0, plan.wait)
         if plan.wait > 0:
             await asyncio.sleep(plan.wait)
         rates = await self.rates(self.app.net)
         asked = plan.plan
         found = {
-            name: value for name, (at, value) in plan.arrivals.items() if name in asked["sources"] and name not in plan.again
+            name: value
+            for name, (at, value) in plan.arrivals.items()
+            if name in asked["sources"] and name not in plan.again
         }
         stamps = {name: plan.arrivals[name][0] for name in found}
         for name in asked["sources"]:
@@ -440,7 +457,8 @@ class Searches:
                     stamps[name] = datetime.fromisoformat(old["searched_at"]).timestamp()
         warning = shared_budgets(self.running.others())
         self.underway[stored.id] = kind.name
-        search = await self._kept(kind, stored.id, asked, found, stamps, rates, warning, kind.sources(plan.again))
+        again = kind.sources(plan.again)
+        search = await self._kept(kind, stored.id, asked, found, stamps, rates, warning, again, within=within)
         for report in search.reports:  # a search that does not say when each source answers
             if report.source in plan.again and report.source not in found:
                 found[report.source] = ([], report)

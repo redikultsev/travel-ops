@@ -96,7 +96,7 @@ class Source:
                 answer = await self._ask(ctx, query, {**arguments, **({"depart_after": after} if after else {})})
             except Blocked:
                 raise
-            except Exception:  # what was read stays; the parser says the day is not whole
+            except Exception:  # out of time or in trouble: what was read stays; the parser says the day is not whole
                 break
             answers.append(answer)
             rows = answer.get("departures") or []
@@ -108,7 +108,7 @@ class Source:
 
     async def _ask(self, ctx: Context, query: GroundQuery, arguments: dict) -> dict:
         try:
-            payload = await self.server.call(ctx, "search_trips", arguments)
+            payload = await ctx.in_time(self.server.call(ctx, "search_trips", arguments))
         except Refused as exc:
             if exc.reason in OURS:  # a date out of range, too many seats: outside what it sells, not "nothing there"
                 raise NotConfigured(str(exc)) from None

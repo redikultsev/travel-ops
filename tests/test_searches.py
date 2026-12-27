@@ -168,9 +168,7 @@ def answered(source, *offers):
 
 async def test_a_search_cut_short_keeps_what_arrived_and_is_not_the_answer_to_a_repeat(app):
     bus = ride("bus", "2027-03-13T08:00:00+01:00", "2027-03-13T16:30:00+01:00", 30, "EUR", "tutu")
-    searches = fake_searches(
-        app, ground=arriving({"tutu": answered("tutu", bus), "12go": Killed(), "flixbus": None})
-    )
+    searches = fake_searches(app, ground=arriving({"tutu": answered("tutu", bus), "12go": Killed(), "flixbus": None}))
     query = KINDS["ground"].read(app.profile, ARGUMENTS["ground"])
     with pytest.raises(Killed):
         await searches.run("ground", [query], refresh=True)
@@ -228,6 +226,39 @@ async def test_resume_waits_for_retry_after_and_asks_first_when_that_is_long(app
     assert "12go may be asked again only from" in asked["message"]
 
 
+async def test_resume_counts_the_wait_against_the_time_the_call_has(app, monkeypatch):
+    from datetime import timedelta
+
+    slept, given = [], []
+
+    async def sleep(seconds):
+        slept.append(seconds)
+
+    async def answering(query, sources, ctx, rates, currency, arrived=None, within=None, **kwargs):
+        given.append(within)
+        return await arriving({"12go": answered("12go")})(query, sources, ctx, rates, currency, arrived)
+
+    async def resumed(seconds, **kwargs):
+        ahead = (datetime.now(timezone.utc) + timedelta(seconds=seconds)).isoformat(timespec="seconds")
+        rests = [], SourceReport("12go", Status.THROTTLED, "budget spent", [], 0, 0, 0.0, retry_after=ahead)
+        searches = fake_searches(app, ground=arriving({"tutu": answered("tutu"), "12go": rests}))
+        searches.within = 500.0
+        found = await Tools(app, searches).search_ground(
+            "Prague", "Vienna", "2027-03-13", sources=["tutu", "12go"], refresh=True
+        )
+        searches.kinds["ground"] = replace(searches.kinds["ground"], search=answering)
+        return await Tools(app, searches).resume_search(found["search_id"], **kwargs)
+
+    monkeypatch.setattr("travelops.searches.asyncio.sleep", sleep)
+    for confirm in (False, True):
+        late = await resumed(3600, confirm=confirm)
+        assert late["resumed"]["asked_again"] == [] and list(late["resumed"]["not_yet"]) == ["12go"]
+        assert "longer than this call may wait" in late["resumed"]["note"] and not slept and not given
+    soon = await resumed(200)
+    assert soon["resumed"]["asked_again"] == ["12go"]
+    assert 195 < slept[0] <= 200 and given[0] == pytest.approx(500 - slept[0], abs=1)
+
+
 async def test_another_process_searching_on_the_same_data_shares_the_budgets(app, tmp_path):
     import json
     import os
@@ -254,13 +285,26 @@ def test_a_resumed_stay_search_keeps_what_compare_stays_found():
         "cards": [
             {
                 "stay": stay,
-                "listed_on": [{"source": "booking", "source_id": "1"}, {"source": "airbnb", "source_id": "9", "matched": "name"}],
+                "listed_on": [
+                    {"source": "booking", "source_id": "1"},
+                    {"source": "airbnb", "source_id": "9", "matched": "name"},
+                ],
                 "rates": [rate("booking", 300), rate("airbnb", 250)],
             }
         ]
     }
-    after = {"cards": [{"stay": dict(stay), "listed_on": [{"source": "booking", "source_id": "1"}], "rates": [rate("booking", 290)]}]}
+    after = {
+        "cards": [
+            {
+                "stay": dict(stay),
+                "listed_on": [{"source": "booking", "source_id": "1"}],
+                "rates": [rate("booking", 290)],
+            }
+        ]
+    }
     kept_lookups(before, after, "EUR")
     (card,) = after["cards"]
-    assert [r["source"] for r in card["rates"]] == ["airbnb", "booking"] and card["rates"][1]["total"]["amount"] == "290"
+    assert [r["source"] for r in card["rates"]] == ["airbnb", "booking"] and card["rates"][1]["total"][
+        "amount"
+    ] == "290"
     assert {e["source"] for e in card["listed_on"]} == {"booking", "airbnb"}

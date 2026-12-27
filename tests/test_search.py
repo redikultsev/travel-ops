@@ -211,7 +211,9 @@ async def test_a_note_that_narrows_the_answer_names_its_route():
                 ["requested cabin: economy", "26 one-way halves were left out", "LJU-SPU: results truncated: 30 of 62"],
             )
 
-    _, report = await run_source(Source(), Query(("LJU",), ("SPU",), date(2026, 10, 22)), Context(None, None, lambda: None), 5, "LJU-SPU")
+    _, report = await run_source(
+        Source(), Query(("LJU",), ("SPU",), date(2026, 10, 22)), Context(None, None, lambda: None), 5, "LJU-SPU"
+    )
     assert report.notes == [
         "requested cabin: economy",
         "LJU-SPU: 26 one-way halves were left out",
@@ -266,7 +268,11 @@ async def test_a_route_note_of_a_shifted_date_gains_the_date():
             return Parsed([object()], ["LJU-SPU: results truncated: 30 of 62", "26 halves were left out"])
 
     _, report = await run_source(
-        Source(), Query(("LJU",), ("SPU",), date(2026, 10, 21)), Context(None, None, lambda: None), 5, "2026-10-21 LJU-SPU"
+        Source(),
+        Query(("LJU",), ("SPU",), date(2026, 10, 21)),
+        Context(None, None, lambda: None),
+        5,
+        "2026-10-21 LJU-SPU",
     )
     assert report.notes == [
         "2026-10-21: LJU-SPU: results truncated: 30 of 62",

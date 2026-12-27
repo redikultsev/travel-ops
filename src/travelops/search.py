@@ -246,9 +246,7 @@ def completed(offers: list) -> tuple[list, Counter]:
     return kept, dropped
 
 
-def deadline(
-    source, query, ctx: Context, timeout: float, runs: int = 1, within: float | None = None
-) -> float:
+def deadline(source, query, ctx: Context, timeout: float, runs: int = 1, within: float | None = None) -> float:
     """`timeout` is what the site may take to answer. Our own request spacing is added on top: every run of a
     source waits in one queue, so without this a search over several dates would time out on its own politeness.
     `within` is how long the caller waits for the whole search: past it nobody hears the answer."""
