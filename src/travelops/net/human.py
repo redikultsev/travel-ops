@@ -19,7 +19,7 @@ from .client import Blocked
 from .limiter import Limiter
 
 log = logging.getLogger("travelops.human")
-TTL_S = 1800  # a check nobody answers is closed: an open browser costs memory
+TTL_S = 3 * 3600  # people answer late; still closed in the end: an open browser costs memory
 SETTLE_S = 12  # how long a page may take to let the visitor through after their last tap
 MARGIN = 24
 DRAWN_S = 15  # how long the check may take to draw itself after its page has opened
