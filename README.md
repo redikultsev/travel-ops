@@ -274,6 +274,10 @@ Camoufox by release (`CAMOUFOX_VERSION`). Rebuild monthly: take `Version` and `S
 `python -m camoufox list`, move the pins, and build with `--no-cache`. Google keeps only recent Chrome packages, so an old
 pin stops building.
 
+Camoufox looks up the exit address in a GeoIP base in the user's cache folder (`~/.cache/camoufox/geoip`) and downloads a
+new one, about 55 MB, when its data is over a week old. Keep that folder writable and GitHub reachable; when the download
+fails, the old base serves another day.
+
 ## Environment variables
 
 | Variable | Effect |

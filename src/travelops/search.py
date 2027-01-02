@@ -21,7 +21,7 @@ from .core.report import SourceReport, Status, combine, narrows
 from .core.stays import StayQuery
 from .merge.flights import FlightCard, merge_flights
 from .merge.stays import StayCard, list_stays
-from .net.browser import BrowserUnavailable
+from .net.browser import BrowserUnavailable, NoAnswer
 from .net.client import Blocked, Offline
 from .net.limiter import Limiter, Quarantined
 from .journal import RECORD
@@ -180,6 +180,8 @@ async def _run_source(source, query, ctx: Context, timeout: float, label, screen
         return [], report(Status.TIMEOUT, reason)
     except ParseError as exc:
         return [], report(Status.UNPARSED, f"answer not understood: {exc}")
+    except NoAnswer as exc:
+        return [], report(Status.UNPARSED, str(exc))
     except (NotConfigured, BrowserUnavailable) as exc:
         return [], report(Status.NOT_CONFIGURED, str(exc))
     except SignedOut as exc:

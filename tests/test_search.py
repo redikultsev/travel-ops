@@ -364,3 +364,22 @@ async def test_a_spent_budget_of_ours_is_throttled_with_a_time_to_retry(tmp_path
     (report,) = result.reports
     assert report.status is Status.THROTTLED and "budget" in report.reason
     assert report.retry_after and report.retry_after.endswith("+00:00")
+
+
+class Silent(Good):
+    name = "silent"
+
+    async def fetch(self, q, ctx):
+        from travelops.net.browser import NoAnswer
+
+        raise NoAnswer("the page opened and showed no check, but did not make the search we know")
+
+
+async def test_a_page_that_made_no_search_is_unparsed_and_ours_to_repair_not_blocked():
+    from travelops.review import cause
+
+    ctx = Context(net=None, browser=None, now=lambda: NOW)
+    result = await search_flights(Q, [Silent()], ctx, Rates("EUR", {}, "d"), "EUR", timeout=1)
+    (report,) = result.reports
+    assert report.status is Status.UNPARSED and report.retry_after is None
+    assert cause(report.status, report.reason) == "shape"

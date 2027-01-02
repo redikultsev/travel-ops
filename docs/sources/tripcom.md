@@ -8,6 +8,16 @@ browser (Camoufox) opens the results page as a person would, and the flight list
 `/restapi/soa2/27015/FlightListSearchSSE` is read. No key and no captcha on 2026-10-07 from a residential connection.
 One page is one request of the source: twenty seconds apart, an hour's rest after a refusal.
 
+**A flight inside mainland China** is sent on to another page (`/chinaflights/ShowFareFirst`), whose list comes from
+`/restapi/soa2/27015/FlightListSearch`: one JSON object instead of a stream, whole rather than 25 at a time (78 of 78 on
+one route), with the same itineraries, policies and `shortPolicyId`. Until 2027-01-02 only the stream was waited for, so
+every such route was called `blocked` and rested Trip.com for an hour, its stays too, though nobody had refused.
+
+**The human check.** From a server's address `https://www.trip.com/hotels/` was sent to
+`verify.trip.com/static/tripVerify.html` ("Select icons in the correct order", 2027-01-02) while the flight pages
+answered. It is not solved and not worked around: the run is `blocked` and the source rests for an hour. A page that makes
+no search and shows no check is `unparsed`: the site changed, and there is no reason to rest it.
+
 ## Request
 
 `https://www.trip.com/flights/showfarefirst?dcity=beg&acity=ist&ddate=2026-11-14&triptype=ow&class=y&quantity=1&locale=en-XX&curr=EUR`
@@ -35,6 +45,8 @@ names the visitor's session and the server's logs.
   configured.
 - A checked bag is stated only when the fare includes one; otherwise it is unknown, not none. Its weight is in
   the tag's text (`extendInfo`: "Checked baggage: 23 kg").
+- A fare tagged `PACKAGE_FLAG` "Multi-booking" (most round trips inside China) or "Self-Transfer Package" is sold as
+  separate bookings: `tickets` is 2. Trip.com does not say that a fare is one ticket, so the others stay unknown.
 - Journeys with a train or bus section are left out and counted.
 - A browser per route: about half a minute, and heavier than an HTTP source.
 

@@ -1,6 +1,7 @@
 """Trip.com flights. Its search requests are signed by its own page, so they are not sent from here: a browser
-opens the results page as a person would, and the list the page receives (`FlightListSearchSSE`) is read. No
-key, no captcha, nothing forged; about half a minute per route. Not a published API: see docs/sources/tripcom.md.
+opens the results page as a person would, and the list the page receives (`FlightListSearchSSE`, or
+`FlightListSearch` inside mainland China) is read. No key, no captcha, nothing forged; about half a minute per
+route. Not a published API: see docs/sources/tripcom.md.
 
 On a round trip the list shows the outbound flights at the price of a round trip, and lists the returns only once
 one is chosen. Each fare's `shortPolicyId` names the return flights it is priced with and when the first leaves
@@ -22,7 +23,8 @@ from ...core.money import Money
 from ..base import Context, NotConfigured, Parsed, ParseError
 
 PAGE = "https://www.trip.com/flights/showfarefirst"
-LIST = r"/restapi/soa2/\d+/FlightListSearchSSE"
+# A flight inside mainland China opens another page (`/chinaflights/`), whose list comes whole from `FlightListSearch`.
+LIST = r"/restapi/soa2/\d+/FlightListSearch(?:SSE)?(?:[?#]|$)"
 CLASSES = {"economy": "y", "premium_economy": "s", "business": "c", "first": "f"}
 GRADES = {1: "economy", 2: "premium_economy", 3: "business", 4: "first"}
 
@@ -98,6 +100,15 @@ def baggage(tags: list[dict]) -> Baggage:
         checked_kg=weight,
         carry_on=True if "FREE_CARRY_ON_BAGGAGE" in keys else None,
     )
+
+
+SPLIT = {"Multi-booking", "Self-Transfer Package"}
+
+
+def tickets(tags: list[dict]) -> int | None:
+    """2 when Trip.com says it sells the fare as separate bookings: most round trips inside China, and connections
+    the traveller makes at their own risk. It does not say that a fare is one ticket."""
+    return 2 if any(t.get("key") == "PACKAGE_FLAG" and t.get("content") in SPLIT for t in tags) else None
 
 
 def back_leg(flights: list[tuple[str, str, str, int]], first: date) -> tuple[Segment, ...]:
@@ -192,6 +203,7 @@ class Source:
                                     baggage(policy.get("tagList") or []),
                                     Link(answer["link"], "results"),
                                     seen_at,
+                                    tickets=tickets(policy.get("tagList") or []),
                                 ),
                             )
                         )

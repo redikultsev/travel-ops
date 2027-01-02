@@ -130,3 +130,43 @@ def test_a_stay_of_ten_days_or_more_reads_its_way_back_in_base_36_days():
     (back,) = offer.itinerary.inbound
     assert (back.flight, back.origin, back.destination) == ("AY797", "MXP", "HEL")
     assert back.departs.date() == date(2027, 6, 14), "0C is twelve days after the 2nd"
+
+
+DOMESTIC = Path(__file__).parents[1] / "fixtures" / "tripcom"
+
+
+def test_both_lists_of_the_site_are_waited_for_and_their_neighbours_are_not():
+    import re
+
+    site = "https://www.trip.com/restapi/soa2/27015/"
+    assert re.search(tripcom.LIST, site + "FlightListSearchSSE"), "most routes"
+    assert re.search(tripcom.LIST, site + "FlightListSearch"), "inside mainland China (2027-01-02)"
+    assert re.search(tripcom.LIST, site + "FlightListSearch?_fxpcqlniredt=1")
+    assert not re.search(tripcom.LIST, site + "FlightMiddleSearch")
+    assert not re.search(tripcom.LIST, site + "FlightListSearchFilter")
+
+
+@pytest.mark.parametrize("name", ["she-cgo-2027-06-08", "she-cgo-2027-06-08-12-rt"])
+async def test_a_flight_inside_china_is_read_from_its_one_piece_list(name):
+    back = date(2027, 6, 12) if name.endswith("rt") else None
+    query = FlightQuery(("SHE",), ("CGO",), date(2027, 6, 8), back)
+
+    class Browser:
+        async def search(self, source, url, pattern):
+            return [(DOMESTIC / f"{name}.json").read_bytes()]
+
+    raws = await Source().fetch(query, Context(None, Browser(), lambda: NOW))
+    offers = Source().parse(raws, query, NOW).offers
+    assert [o.itinerary.outbound[0].flight for o in offers] == ["CZ6151", "CZ6576", "CZ8570"]
+    assert offers[0].itinerary.outbound[0].departs.isoformat() == "2027-06-08T07:45:00+08:00"
+    assert str(offers[0].fare.price.amount) == ("449.0" if back else "224.5")
+    assert [s.flight for s in offers[0].itinerary.inbound] == (["CZ6152"] if back else [])
+    assert offers[0].fare.baggage.checked == 1
+
+
+def test_a_fare_sold_as_separate_bookings_says_two_tickets():
+    assert tripcom.tickets([{"key": "PACKAGE_FLAG", "content": "Multi-booking"}]) == 2
+    offers = Source().parse([FIXTURE.read_bytes()], QUERY, NOW).offers
+    split = [o for o in offers if o.fare.tickets == 2]
+    assert split and all(len(o.itinerary.outbound) > 1 for o in split), "a self-transfer is a connection"
+    assert tripcom.tickets([{"key": "FREE_CARRY_ON_BAGGAGE"}]) is None, "not stated is not one ticket"

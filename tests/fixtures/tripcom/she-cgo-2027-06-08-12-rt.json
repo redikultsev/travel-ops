@@ -1,0 +1,215 @@
+{
+ "basicInfo": {
+  "currency": "EUR",
+  "recordCount": 3
+ },
+ "itineraryList": [
+  {
+   "journeyList": [
+    {
+     "transSectionList": [
+      {
+       "transportType": "FLIGHT",
+       "departDateTime": "2027-06-08 07:45:00",
+       "arriveDateTime": "2027-06-08 10:05:00",
+       "departPoint": {
+        "airportCode": "SHE"
+       },
+       "arrivePoint": {
+        "airportCode": "CGO"
+       },
+       "flightInfo": {
+        "flightNo": "CZ6151",
+        "airlineCode": "CZ"
+       }
+      }
+     ]
+    }
+   ],
+   "policies": [
+    {
+     "shortPolicyId": "^211000G6P2SHECGO00CGOSHE0420101000CXSHECGO000GT6CZ61510201040IHCGOSHE040M86CZ6152",
+     "price": {
+      "totalPrice": 449,
+      "adult": {
+       "totalPrice": 449.0
+      }
+     },
+     "gradeInfoList": [
+      {
+       "grade": 1
+      }
+     ],
+     "tagList": [
+      {
+       "key": "FREE_CARRY_ON_BAGGAGE",
+       "content": "Carry-on baggage included",
+       "extendInfo": [
+        {
+         "extendKey": "bagFormat",
+         "extendValue": "Carry-on baggage: 8 kg"
+        },
+        {
+         "extendKey": "checkedCarryIncludeText",
+         "extendValue": "Carry-on and checked baggage included"
+        }
+       ]
+      },
+      {
+       "key": "FREE_CHECKED_BAGGAGE",
+       "content": "Checked baggage included",
+       "extendInfo": [
+        {
+         "extendKey": "bagFormat",
+         "extendValue": "Checked baggage: 20 kg"
+        },
+        {
+         "extendKey": "checkedCarryIncludeText",
+         "extendValue": "Carry-on and checked baggage included"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "journeyList": [
+    {
+     "transSectionList": [
+      {
+       "transportType": "FLIGHT",
+       "departDateTime": "2027-06-08 12:45:00",
+       "arriveDateTime": "2027-06-08 15:10:00",
+       "departPoint": {
+        "airportCode": "SHE"
+       },
+       "arrivePoint": {
+        "airportCode": "CGO"
+       },
+       "flightInfo": {
+        "flightNo": "CZ6576",
+        "airlineCode": "CZ"
+       }
+      }
+     ]
+    }
+   ],
+   "policies": [
+    {
+     "shortPolicyId": "^211000G6P2SHECGO00CGOSHE0420101000L9SHECGO000PA6CZ65760201040IHCGOSHE040M86CZ6152",
+     "price": {
+      "totalPrice": 449,
+      "adult": {
+       "totalPrice": 449.0
+      }
+     },
+     "gradeInfoList": [
+      {
+       "grade": 1
+      }
+     ],
+     "tagList": [
+      {
+       "key": "FREE_CARRY_ON_BAGGAGE",
+       "content": "Carry-on baggage included",
+       "extendInfo": [
+        {
+         "extendKey": "bagFormat",
+         "extendValue": "Carry-on baggage: 8 kg"
+        },
+        {
+         "extendKey": "checkedCarryIncludeText",
+         "extendValue": "Carry-on and checked baggage included"
+        }
+       ]
+      },
+      {
+       "key": "FREE_CHECKED_BAGGAGE",
+       "content": "Checked baggage included",
+       "extendInfo": [
+        {
+         "extendKey": "bagFormat",
+         "extendValue": "Checked baggage: 20 kg"
+        },
+        {
+         "extendKey": "checkedCarryIncludeText",
+         "extendValue": "Carry-on and checked baggage included"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "journeyList": [
+    {
+     "transSectionList": [
+      {
+       "transportType": "FLIGHT",
+       "departDateTime": "2027-06-08 19:00:00",
+       "arriveDateTime": "2027-06-08 21:30:00",
+       "departPoint": {
+        "airportCode": "SHE"
+       },
+       "arrivePoint": {
+        "airportCode": "CGO"
+       },
+       "flightInfo": {
+        "flightNo": "CZ8570",
+        "airlineCode": "CZ"
+       }
+      }
+     ]
+    }
+   ],
+   "policies": [
+    {
+     "shortPolicyId": "^211000G6P2SHECGO00CGOSHE0420101000VOSHECGO000ZU6CZ85700201040IHCGOSHE040M86CZ6152",
+     "price": {
+      "totalPrice": 449,
+      "adult": {
+       "totalPrice": 449.0
+      }
+     },
+     "gradeInfoList": [
+      {
+       "grade": 1
+      }
+     ],
+     "tagList": [
+      {
+       "key": "FREE_CARRY_ON_BAGGAGE",
+       "content": "Carry-on baggage included",
+       "extendInfo": [
+        {
+         "extendKey": "bagFormat",
+         "extendValue": "Carry-on baggage: 8 kg"
+        },
+        {
+         "extendKey": "checkedCarryIncludeText",
+         "extendValue": "Carry-on and checked baggage included"
+        }
+       ]
+      },
+      {
+       "key": "FREE_CHECKED_BAGGAGE",
+       "content": "Checked baggage included",
+       "extendInfo": [
+        {
+         "extendKey": "bagFormat",
+         "extendValue": "Checked baggage: 20 kg"
+        },
+        {
+         "extendKey": "checkedCarryIncludeText",
+         "extendValue": "Carry-on and checked baggage included"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

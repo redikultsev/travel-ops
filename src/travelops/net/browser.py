@@ -9,10 +9,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
+import threading
 import time
 from collections import Counter
+from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Awaitable, Callable, Literal
@@ -22,6 +25,7 @@ from .client import Blocked, Net, Offline
 from .limiter import Limiter, Quarantined
 from .tally import count, seen
 
+log = logging.getLogger("travelops.browser")
 Engine = Literal["chromium", "camoufox"]
 SIGNED = "signed-in"  # in a source's profile: the user signed in there
 READY_TIMEOUT_S = 45
@@ -30,6 +34,11 @@ LOGIN_TIMEOUT_S = 900  # a sign-in window the user never closes is closed for th
 
 class BrowserUnavailable(Exception):
     """The browser a source needs is not installed. Not a refusal by the site: nothing is quarantined."""
+
+
+class NoAnswer(Exception):
+    """The page opened, showed no check, and never made the request we wait for. Not a refusal that can be seen: the
+    site may have moved its search to another address."""
 
 
 @dataclass
@@ -58,6 +67,48 @@ def _chrome(proxy: str | None, headless: bool) -> dict:
     }
 
 
+PREPARING = threading.Lock()  # a thread's, not a task's: a cancelled search leaves its preparation running
+
+
+def refresh_geoip() -> None:
+    """Bring Camoufox's GeoIP base up to date when it is missing or its data is over a week old. An old base still
+    places our address, so a refresh that fails costs nothing but a warning and is tried again in a day."""
+    from camoufox import geolocation
+
+    base = geolocation.get_mmdb_path()
+    if not geolocation.needs_update():
+        return
+    try:
+        geolocation.download_mmdb(progress_callback=lambda *_: None)
+    except Exception as exc:
+        if not base.exists():
+            raise
+        log.warning("Camoufox's GeoIP base was not refreshed, the old one serves: %s: %s", type(exc).__name__, exc)
+        os.utime(base)  # Camoufox downloads it itself on launch unless it was checked today
+
+
+def camoufox_options(proxy: str | None, headless: bool) -> dict:
+    """What Camoufox is started with. Preparing it downloads the GeoIP base and writes font settings into one cache
+    folder, through temporary files named after the process: two at once in one process took each other's file away
+    and both searches failed. So one prepares at a time; the browsers themselves still run side by side."""
+    from camoufox.utils import launch_options
+
+    with PREPARING:
+        refresh_geoip()
+        return launch_options(
+            headless=headless, proxy={"server": proxy} if proxy else None, geoip=True, pin_cpu_cores=False
+        )
+
+
+@asynccontextmanager
+async def camoufox(proxy: str | None, headless: bool):
+    from camoufox.async_api import AsyncCamoufox
+
+    options = await asyncio.to_thread(camoufox_options, proxy, headless)
+    async with AsyncCamoufox(from_options=options) as browser:
+        yield browser
+
+
 async def launch(
     engine: str, url: str, ready_cookie: str | None, proxy: str | None, headless: bool, profile: Path | None = None
 ) -> Session:
@@ -83,13 +134,48 @@ async def launch(
                 return await _harvest(context, engine, url, ready_cookie)
             finally:
                 await context.close()
-    from camoufox.async_api import AsyncCamoufox
-
-    async with AsyncCamoufox(headless=headless, proxy={"server": proxy} if proxy else None, geoip=True) as browser:
+    async with camoufox(proxy, headless) as browser:
         return await _harvest(browser, engine, url, ready_cookie)
 
 
 Capturer = Callable[..., Awaitable[list[bytes]]]
+# A check put before the visitor: the address or title of its own page, its words in the text, or a visible box of it.
+# Trip.com loads its captcha's script on every page, so a script alone says nothing.
+CHECK_PAGE = re.compile(r"^https?://[^/?#]*\bverify\.|^https?://[^?#]*/(?:captcha|challenge)\b", re.IGNORECASE)
+CHECK = re.compile(
+    r"captcha|not a robot|(?:person|human) or (?:a )?robot|\bverification$|(?:security|verification) (?:check|test)"
+    r"|security verification|slide to|drag the slider|unusual (?:traffic|activity)|access (?:is )?denied"
+    r"|(?:verify|confirm|are) (?:that )?you(?:['\u2019]re| are)? (?:a )?(?:human|robot)",
+    re.IGNORECASE,
+)
+CHECK_BOX = """() => [...document.querySelectorAll(
+  'iframe[src*="captcha" i], [id*="captcha" i], [class*="captcha" i]')].some(e => {
+    const b = e.getBoundingClientRect(), s = getComputedStyle(e);
+    return b.width > 50 && b.height > 30 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0'})"""
+
+
+def asked_to_prove(what: str) -> Blocked:
+    return Blocked(
+        f"the site asks the visitor to prove they are human ({what}): captchas are not solved here, "
+        "its prices can be seen by opening it yourself"
+    )
+
+
+async def unanswered(page) -> Exception:
+    """Why a page made no search: a check it shows is a refusal; with none in sight, that is all we know."""
+    from playwright.async_api import Error
+
+    try:
+        title = await page.title()
+        words = CHECK.search(title) or CHECK.search((await page.evaluate("document.body.innerText"))[:5000])
+        if CHECK_PAGE.search(page.url) or words or await page.evaluate(CHECK_BOX):
+            return asked_to_prove(repr(words[0]) if words else "a check on the page")
+    except Error:
+        return NoAnswer("the page opened, did not make the search we know, and could not be read for the reason")
+    return NoAnswer(
+        f"the page opened and showed no check, but did not make the search we know (titled {title[:80]!r}): "
+        "the site may have changed it"
+    )
 
 
 async def capture(
@@ -111,11 +197,11 @@ async def capture(
     keeps polling has finished; the page is watched for up to `patience` seconds for it. `then(bodies)` may give a
     script for the page to run once it is done, as the page's own "show more" would: its text answer is kept too.
     Camoufox only."""
-    from camoufox.async_api import AsyncCamoufox
+    from playwright.async_api import TimeoutError as PageTimeout
 
     wanted, bodies, arrived = re.compile(pattern), [], asyncio.Event()
 
-    async with AsyncCamoufox(headless=headless, proxy={"server": proxy} if proxy else None, geoip=True) as browser:
+    async with camoufox(proxy, headless) as browser:
         page = await browser.new_page()
 
         async def keep(response):
@@ -130,6 +216,8 @@ async def capture(
         first = await page.goto(url, wait_until="domcontentloaded")
         if first is not None and first.status in (403, 429, 451):
             raise Blocked(f"browser navigation refused with HTTP {first.status}")
+        if CHECK_PAGE.search(page.url):
+            raise asked_to_prove("sent to its verification page")
         if typed:
             # A field typed into before the page's scripts are ready takes the text and asks nothing.
             try:
@@ -137,13 +225,16 @@ async def capture(
             except Exception:  # a page that never falls quiet: type anyway
                 pass
             field = page.locator(typed[0]).first
-            await field.click(timeout=READY_TIMEOUT_S * 1000)
+            try:
+                await field.click(timeout=READY_TIMEOUT_S * 1000)
+            except PageTimeout:  # no such field: a check in its place, or a page rebuilt
+                raise await unanswered(page) from None
             await page.wait_for_timeout(1500)
             await field.type(typed[1], delay=120)
         try:
             await asyncio.wait_for(arrived.wait(), READY_TIMEOUT_S)
         except TimeoutError:
-            raise Blocked("the page did not search: an anti-bot check may have stopped it") from None
+            raise await unanswered(page) from None
         await page.wait_for_timeout(2000)  # a streamed answer may still be finishing
         if until is not None:
             for _ in range(int(patience * 2)):
