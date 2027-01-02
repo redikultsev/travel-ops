@@ -9,13 +9,15 @@ itself — which is how a price of a site that refuses us still reaches a compar
 from __future__ import annotations
 
 import json
+import math
 import re
 from urllib.parse import quote
 
 from ...core.common import Link
 from ...core.money import Money
 from ...core.stays import Claim, Rate, Stay, StayOffer, rating_out_of_10
-from ..base import NotConfigured, Parsed, ParseError
+from ...net.client import Blocked
+from ..base import Coverage, NotConfigured, Parsed, ParseError, applied_bars, budget_spent
 from ...merge.stays import name_words, place_words
 from ._html import money
 
@@ -27,6 +29,19 @@ SORT_BY_PRICE = 3
 # An answer holds about 18 hotels and has no pages. Asking once by price and once per hotel class reaches more:
 # each class has its own cheapest 18.
 CLASSES = (2, 3, 4, 5)
+SHORT = 15  # an answer with fewer hotels than this was not cut at Google's 18 or so
+# Under a ceiling the search walks up the price instead: the answer is sorted by it and the filter takes a lowest night
+# too, so the next answer starts at the last night seen, until one goes past the ceiling (2027-01-02: 18 hotels from 20
+# to 24 EUR a night, 18 more from 28 to 30).
+SWEEP = 14
+TYPICAL = 8
+WHY = {
+    "pages": f"one search reads at most {SWEEP} answers",
+    "budget": "our own request budget for Google Hotels (20 in 10 minutes) ran out",
+    "time": "partial results: the time for one answer ran out",
+    "refused": "Google refused an answer after these",
+    "fault": "Google's next answer was not understood",
+}
 _FRAME = re.compile(r'"wrb\.fr","AtySUc","((?:\\.|[^"\\])*)"')
 
 
@@ -39,7 +54,7 @@ def at(tree, *path):
     return tree
 
 
-def request(query, text: str, stars: int | None = None, entity: str | None = None) -> str:
+def request(query, text: str, stars: int | None = None, entity: str | None = None, low: int = 0) -> str:
     """The form body of one call: what `stays`' HotelSearchFilters.format() writes, for the fields used here."""
     ci, co = query.checkin, query.checkout
     dates = [None, [[ci.year, ci.month, ci.day], [co.year, co.month, co.day], query.nights], None, None, None,
@@ -48,7 +63,7 @@ def request(query, text: str, stars: int | None = None, entity: str | None = Non
     if query.adults != 2 or query.children_ages:
         party = [[[3]] * query.adults + [bucket(age) for age in query.children_ages], 1]
     details = [None, [stars] if stars else None, None, None, SORT_BY_PRICE, None, "EUR", None]
-    price = [None, [None, int(query.max_night_eur)] if query.max_night_eur else None, 1]
+    price = [[None, low] if low else None, [None, math.ceil(query.max_night_eur)] if query.max_night_eur else None, 1]
     record = [details, None, [], price]
     if rating := guest_rating(query.min_rating):
         record.append(rating)
@@ -201,7 +216,10 @@ class Source:
     name = "googlehotels"
 
     def max_requests(self, query):
-        return 1 + len(CLASSES)
+        return SWEEP if query.max_night_eur else 1 + len(CLASSES)
+
+    def typical_requests(self, query):
+        return TYPICAL if query.max_night_eur else 1 + len(CLASSES)
 
     def _check(self, query):
         if query.rooms != 1:
@@ -224,12 +242,43 @@ class Source:
     async def fetch(self, query, ctx):
         self._check(query)
         text = f"{query.place} hotels"
+        if query.max_night_eur:
+            return await self._sweep(query, ctx, text)
         raws = [await self._call(ctx, request(query, text))]
         for stars in CLASSES:
             try:
                 raws.append(await self._call(ctx, request(query, text, stars)))
             except ParseError:
                 continue  # a class it will not answer for costs that class only
+        return raws
+
+    async def _sweep(self, query, ctx, text: str) -> list[bytes]:
+        """Up the price from the cheapest; the last raw says how the walk ended."""
+        low, top = math.floor(query.start(self.name) / query.nights), query.max_night_eur
+        raws, why = [], "pages"
+        while len(raws) < SWEEP:
+            if raws and budget_spent(ctx, self.name):
+                why = "budget"
+                break
+            try:
+                raw = await ctx.in_time(self._call(ctx, request(query, text, low=low)))
+                found = hotels(answer(raw))
+            except (TimeoutError, Blocked, ParseError) as exc:
+                if not raws:
+                    raise
+                why = "time" if isinstance(exc, TimeoutError) else "refused" if isinstance(exc, Blocked) else "fault"
+                break
+            raws.append(raw)
+            nights = [float(total.amount) / query.nights for e in found if (total := stay_total(e)) is not None]
+            last = max(nights, default=0.0)
+            # With too few hotels left in the range Google fills its answer up with others: dearer ones, or the
+            # cheapest again. Either says that the range was read to its end.
+            again = low and nights and min(nights) < low - 1
+            if not nights or again or last > top or len(found) < SHORT or math.floor(last) >= math.ceil(top):
+                why = None
+                break
+            low = max(low + 1, math.floor(last))
+        raws.append(json.dumps({"sweep": {"why": why, "reached": low * query.nights if why else None}}).encode())
         return raws
 
     async def lookup(self, query, name, ctx, seen_at):
@@ -256,9 +305,13 @@ class Source:
         raise NotConfigured("Google Hotels pages are not read")
 
     def parse(self, raws, query, seen_at):
-        offers, seen, unpriced = [], set(), 0
+        offers, seen, unpriced, sweep, answers = [], set(), 0, None, 0
         try:
             for raw in raws:
+                if raw.startswith(b'{"sweep"'):
+                    sweep = json.loads(raw)["sweep"]
+                    continue
+                answers += 1
                 for entry in hotels(answer(raw)):
                     stay = stay_of(entry)
                     if stay.source_id in seen:
@@ -273,12 +326,28 @@ class Source:
                     offers.append(StayOffer(stay, rate))
         except (IndexError, KeyError, TypeError, ValueError) as exc:
             raise ParseError(f"Google Hotels fields: {exc}") from exc
+        ceiling = float(query.max_night_eur * query.nights) if query.max_night_eur else None
+        under = sum(1 for o in offers if ceiling is None or float(o.rate.total.amount) <= ceiling)
+        coverage = Coverage(under, None, ceiling, why="no_count", applied=applied_bars(query))
+        if sweep is None:
+            reach = (
+                f"{len(offers)} hotels from {answers} answers of about 18 (by price, then one per hotel class from 2 "
+                "to 5 stars); Google gives no further pages"
+            )
+        else:
+            coverage.why, coverage.reached_eur = sweep["why"], sweep["reached"]
+            coverage.complete = sweep["why"] is None
+            reach = f"{under} hotels under {ceiling:.0f} EUR for the stay from {answers} answers up the price; " + (
+                "the last left the price range, so this is everything Google lists under it"
+                if coverage.complete
+                else f"not all of it: {WHY.get(sweep['why'], sweep['why'])}; everything under {sweep['reached']} EUR for "
+                "the stay was read"
+            )
         notes = [
-            f"{len(offers)} hotels from {len(raws)} answers of about 18 (by price, then one per hotel class from 2 "
-            "to 5 stars); Google gives no further pages",
+            reach,
             "a metasearch: the price is the cheapest a seller shows for the stay, which Google names only on its "
             "page; taxes are not stated; compare_stays lists each seller's price for a hotel",
         ]
         if unpriced:
             notes.append(f"{unpriced} hotels without a price at these dates left out")
-        return Parsed(offers, notes)
+        return Parsed(offers, notes, coverage)

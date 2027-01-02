@@ -33,6 +33,15 @@ nights). In a hotel's own answer `[6][2][2]` lists sellers: `[0]` `[name, id, ad
 whose `[4]` is per night and `[5]` the total (`["223 €", null, 222.78, null, 223]`); `[7][0][0]` names the
 room the price is for, when given.
 
+## Everything under a ceiling
+
+The price filter is `[[null, lowest night] or null, [null, highest night], 1]`, and the answer is sorted by price, so a
+search with a ceiling walks up it: each answer starts at the last night of the one before, at most 14 answers. When
+fewer than 18 hotels are left in the range Google fills the answer up with dearer ones or with the cheapest again
+(2027-01-02, both seen): that is the end, and everything it lists under the ceiling was read. One large city, six
+nights, rating 8+: four answers. Calls closer together than about ten seconds earned a 429 now and then; it rests the
+source for an hour, and what was read before it is kept, with `coverage.reached_eur` to go on from.
+
 ## Prices and limits
 
 - About 18 hotels an answer and no pages. A search asks by lowest price and once per hotel class from 2 to 5

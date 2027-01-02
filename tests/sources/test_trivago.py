@@ -139,3 +139,82 @@ def test_the_hotel_class_trivago_states_is_kept_and_none_when_it_states_none():
     odd = {o.stay.name: o.stay.stars for o in Source().parse([json.dumps(data).encode()], QUERY, NOW).offers}
     assert odd["Montebay Perla"] is None, "a class outside 1-5 is not a hotel class"
     assert odd["Hotel Galia"] == 4
+
+
+def priced(prices_by_id, calls, fail_after=None):
+    """trivago's search over stays of known prices: at most 25 of those in the asked range."""
+
+    async def call(self, ctx, tool, arguments):
+        calls.append((tool, arguments))
+        if fail_after is not None and len(calls) > fail_after:
+            raise TimeoutError("a request got no answer in 60 s")
+        asked = arguments.get("price_range", {})
+        low, high = asked.get("minPrice", 0), asked.get("maxPrice", 10**9)
+        base = json.loads(FIXTURE.read_text())["accommodations"][0]
+        inside = [i for i, price in prices_by_id.items() if low <= price <= high]
+        return {
+            "accommodations": [
+                {k: v for k, v in dict(base, accommodation_id=i, price_per_stay=f"€{prices_by_id[i]}").items()
+                 if k != "deals"}
+                for i in inside[:25]
+            ]
+        }
+
+    return call
+
+
+async def test_under_a_ceiling_ranges_are_halved_until_every_list_is_short(monkeypatch):
+    from dataclasses import replace
+
+    from travelops.sources import _mcp
+
+    prices, calls = {i: 20 + i for i in range(90)}, []
+    monkeypatch.setattr(_mcp.Server, "call", priced(prices, calls))
+    query = replace(QUERY, max_night_eur=99.5, min_rating=8.0, must_have=("kitchen", "washer"))
+    source = Source()
+    raws = await source.fetch(query, Context(None, None, lambda: NOW))
+    parsed = Source().parse(raws, query, NOW)
+    inside = [p for p in prices.values() if p <= 100]
+    assert len(parsed.offers) == len(inside) and parsed.coverage.complete and parsed.coverage.why is None
+    assert parsed.coverage.applied == ("max_total", "min_rating", "must_have:kitchen"), "a washer it cannot filter by"
+    assert "everything it has for the place under the ceiling" in parsed.notes[0]
+    tool, asked = calls[0]
+    assert tool == "trivago-accommodation-search" and asked["query"] == QUERY.place
+    assert asked["price_range"] == {"budgetType": "PRICE_PER_STAY", "maxPrice": 100}
+    assert asked["filters"] == {"kitchen": True}
+    assert "Kitchen" in parsed.offers[0].stay.amenities and len(calls) < source.max_requests(query)
+
+
+async def test_a_sweep_cut_short_says_up_to_which_price_everything_was_read_and_goes_on_from_it(monkeypatch):
+    from dataclasses import replace
+
+    from travelops.sources import _mcp
+
+    prices, calls = {i: 20 + i for i in range(90)}, []
+    monkeypatch.setattr(_mcp.Server, "call", priced(prices, calls, fail_after=4))
+    query = replace(QUERY, max_night_eur=200.0)
+    raws = await Source().fetch(query, Context(None, None, lambda: NOW))
+    cover = Source().parse(raws, query, NOW).coverage
+    assert cover.why == "time" and not cover.complete and 20 < cover.reached_eur < 110
+    got = {o.stay.source_id for o in Source().parse(raws, query, NOW).offers}
+    assert {str(i) for i, p in prices.items() if p < cover.reached_eur} <= got
+    calls.clear()
+    monkeypatch.setattr(_mcp.Server, "call", priced(prices, calls))
+    onward = replace(query, starts=(("trivago", cover.reached_eur),))
+    raws = await Source().fetch(onward, Context(None, None, lambda: NOW))
+    rest = Source().parse(raws, onward, NOW)
+    assert rest.coverage.complete and calls[0][1]["price_range"]["minPrice"] == cover.reached_eur
+    assert got | {o.stay.source_id for o in rest.offers} == {str(i) for i in prices}
+
+
+async def test_one_price_with_more_stays_than_a_list_is_said_and_the_rest_is_read(monkeypatch):
+    from dataclasses import replace
+
+    from travelops.sources import _mcp
+
+    prices = {i: 50 for i in range(40)} | {100 + i: 60 + i for i in range(5)}
+    monkeypatch.setattr(_mcp.Server, "call", priced(prices, []))
+    query = replace(QUERY, max_night_eur=80.0)
+    parsed = Source().parse(await Source().fetch(query, Context(None, None, lambda: NOW)), query, NOW)
+    assert parsed.coverage.why == "crowded" and not parsed.coverage.complete
+    assert {str(100 + i) for i in range(5)} <= {o.stay.source_id for o in parsed.offers}

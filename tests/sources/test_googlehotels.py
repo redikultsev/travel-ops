@@ -9,7 +9,7 @@ import pytest
 
 from travelops.core.stays import StayQuery
 from travelops.net.client import Response
-from travelops.sources.base import NotConfigured, ParseError
+from travelops.sources.base import Context, NotConfigured, ParseError
 from travelops.sources.stays import googlehotels
 from travelops.sources.stays.googlehotels import Source
 
@@ -131,3 +131,46 @@ async def test_a_sellers_price_in_a_hotels_own_answer_carries_no_claim_of_the_ca
     ctx = type("Ctx", (), {"net": Net()})()
     offers = await Source().lookup(QUERY, "KOCAK PENSION OTEL", ctx, NOW)
     assert offers and {o.rate.claim for o in offers} == {None}
+
+
+async def test_under_a_ceiling_the_search_walks_up_the_price_until_an_answer_goes_past_it(monkeypatch):
+    from dataclasses import replace
+
+    nights, lows = list(range(10, 70)), []
+
+    def entry(price):
+        found = [None] * 21
+        found[1], found[2], found[9], found[20] = f"Hotel {price}", [[46.0, 14.5]], f"m{price}", f"k{price}"
+        found[6] = [None, None, [None, None, [f"€{price * 4}"]]]
+        return found
+
+    class Net:
+        async def request(self, source, method, url, data=None, headers=None):
+            asked = inner(data)[1][4][3]
+            low = asked[0][1] if asked[0] else 0
+            lows.append(low)
+            assert asked[1] == [None, 41]
+            shown = [p for p in nights if p >= low][:18]
+            shown += nights[: 18 - len(shown)]
+            body = json.dumps([entry(p) for p in shown])
+            return Response(200, ('[["wrb.fr","AtySUc",' + json.dumps(body) + ',null]]').encode())
+
+    query = replace(QUERY, max_night_eur=40.5)
+    assert query.nights == 4
+    source = googlehotels.Source()
+    raws = await source.fetch(query, Context(Net(), None, lambda: NOW))
+    parsed = source.parse(raws, query, NOW)
+    assert lows == [0, 27], "the next answer starts at the last night seen"
+    assert parsed.coverage.complete and parsed.coverage.read == 31 and parsed.coverage.ceiling_eur == 162.0
+    lows.clear()
+    monkeypatch.setattr(googlehotels, "SWEEP", 1)
+    cut = source.parse(await source.fetch(query, Context(Net(), None, lambda: NOW)), query, NOW).coverage
+    assert (cut.why, cut.reached_eur, cut.complete) == ("pages", 108, False)
+    monkeypatch.undo()
+    nights[:] = [*range(10, 30), *range(30, 36)]  # nothing between 36 and the ceiling: Google starts over
+    shown_again = source.parse(await source.fetch(query, Context(Net(), None, lambda: NOW)), query, NOW)
+    assert shown_again.coverage.complete and shown_again.coverage.read == 26
+    nights[:] = range(10, 70)
+    lows.clear()
+    await source.fetch(replace(query, starts=(("googlehotels", 108.0),)), Context(Net(), None, lambda: NOW))
+    assert lows[0] == 27

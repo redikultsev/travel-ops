@@ -63,6 +63,43 @@ class Coverage:
     ceiling_eur: float | None = None  # for the whole stay; None: none was asked
     complete: bool = False
     why: str | None = None  # why an incomplete read stopped short, in the source's own words ("pages", "budget")
+    # Read from the cheapest up to this price (EUR, the whole stay) and stopped there: a resumed search goes on
+    # from it. None when the source does not read by price, or has nothing left to go on with.
+    reached_eur: float | None = None
+    applied: tuple[str, ...] = ()  # the bars the site's own filters were asked for, by our names ("max_total")
+
+
+# Why a source that reads up the price may be asked to go on: it was us who stopped, not the site's list that ended.
+GOES_ON = ("pages", "budget", "time", "fault", "refused")
+
+
+def goes_on_from(report: dict | None) -> float | None:
+    """The price a source that answered part of the way up would go on from, or None when there is nothing to."""
+    cover = (report or {}).get("coverage") or {}
+    if (report or {}).get("status") not in ("ok", "empty") or cover.get("complete"):
+        return None
+    return cover.get("reached_eur") if cover.get("why") in GOES_ON else None
+
+
+def budget_spent(ctx, source: str) -> bool:
+    """Whether the next request would wait for our own budget to free. A walk stops there with what it has read,
+    rather than lose it all to the run's deadline."""
+    net = ctx.net
+    limiter = getattr(net, "limiter", None)
+    if limiter is None:
+        return False
+    from ..net.limiter import Limiter
+
+    return limiter.window_wait(Limiter.bucket(source, getattr(net, "exit", ""))) > 0
+
+
+def applied_bars(query, rating: bool = True, amenities=()) -> tuple[str, ...]:
+    """The bars of a stay query a site was asked to apply itself."""
+    return tuple(
+        (["max_total"] if query.max_night_eur else [])
+        + (["min_rating"] if query.min_rating and rating else [])
+        + [f"must_have:{word}" for word in query.must_have if word in amenities]
+    )
 
 
 @dataclass

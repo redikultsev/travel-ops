@@ -102,6 +102,17 @@ class Limiter:
             st.slow = max(1.0, st.slow / 1.25)
             self.save(bucket, st)
 
+    def forgive(self, bucket: str) -> None:
+        """End the rest and the slower pace of a source and all its lines: what they were for is over. What was
+        sent stays in the history, so its budget is not refilled."""
+        source, _, exit_ = bucket.partition("@")
+        for (name,) in self.db.execute("SELECT bucket FROM limiter").fetchall():
+            line, _, where = name.partition("@")
+            if where == exit_ and line.split("/")[0] == source:
+                st = self.state(name)
+                st.slow, st.quarantined_until = 1.0, 0.0
+                self.save(name, st)
+
     def reset(self, bucket: str) -> None:
         self.db.execute("DELETE FROM limiter WHERE bucket = ?", (bucket,))
         self.db.commit()

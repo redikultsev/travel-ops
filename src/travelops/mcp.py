@@ -23,7 +23,7 @@ from .journal import CALLER, reparse
 from .kinds import flight_query, ground_query, stay_query
 from .profile import home
 from .schedule import flight_schedule
-from .searches import NeedsConfirmation, Searches
+from .searches import NeedsConfirmation, Searches, stamp_iso
 from .trip import plan_trip, search_trip
 from .watch import checked_arguments, watch_json
 
@@ -55,6 +55,7 @@ REFINE = (
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=False, open_world_hint=True)
 LOCAL = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 HTTP_PATH = "/mcp"
+CHECK_PATH = "/human-check"  # over HTTP, the picture of an open check: an agent's client may not hand it on
 OUTCOMES = ("chosen", "booked", "rejected")
 KEEPS = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
 
@@ -562,6 +563,40 @@ class Tools:
             raise ValueError("this run keeps no journal (a replay)")
         return reparse(self.app.journal, run)
 
+    @answers("check")
+    async def human_check(self, source: str) -> list[Any]:
+        return self._check_shown(await self._checks().open(source.strip().lower()))
+
+    @answers("check answer")
+    async def human_check_answer(
+        self, check_id: str, taps: list[list[float]] | None = None, drag: list[list[float]] | None = None
+    ) -> list[Any]:
+        return self._check_shown(await self._checks().answer(check_id, taps, drag))
+
+    def _checks(self):
+        if self.app.checks is None:
+            raise ValueError("this server opens no pages (a replay does not)")
+        return self.app.checks
+
+    @staticmethod
+    def _check_shown(shown) -> list[Any]:
+        said = {"check_id": shown.id, "source": shown.source, "state": shown.state}
+        if shown.state == "passed":
+            said["next"] = "the source may be asked again: resume the search, or search"
+        elif shown.state == "expired":
+            said["next"] = "the page was closed: call human_check again and show the human the new picture"
+        else:
+            said |= {
+                "picture": {"width": shown.width, "height": shown.height, "path": f"{CHECK_PATH}/{shown.id}.png"},
+                "expires": stamp_iso(shown.expires),
+                "next": "show the human this picture; pass the points they give to human_check_answer. Do not work "
+                "the check out yourself",
+            }
+        content: list[Any] = [json.dumps(said)]
+        if shown.picture:
+            content.append(Image(data=shown.picture, format="png"))
+        return content
+
     async def sources(self) -> dict[str, Any]:
         return {
             **{f"{kind.noun}_sources": [s.name for s in kind.sources()] for kind in self.searches.kinds.values()},
@@ -875,6 +910,25 @@ def create_server(
         annotations=READ_ONLY,
     )
     server.add_tool(
+        traced(tools.human_check, trace),
+        description="A source that is `blocked` because its site asks the visitor to prove they are human: open that "
+        "check for the human to pass. Returns `check_id` and the picture of the check. Show the picture to the human "
+        "and ask where they tap; never answer for them, not even when the picture looks easy: if they are not here, "
+        "leave the source blocked and say so. Over HTTP the picture is also at `picture.path` on this server.",
+        annotations=READ_ONLY,
+        structured_output=False,
+    )
+    server.add_tool(
+        traced(tools.human_check_answer, trace),
+        description="Repeat on the open check what the human did on its picture: `taps`, points [x, y] in the "
+        "picture's pixels in their order, the site's own submit or refresh button included; or `drag`, the point "
+        "they pressed and the point they let go. Only points the human gave. `state` is then `passed` (the source's "
+        "rest is over: resume the search), `asked` with the picture as it is now (a new one may be shown: ask the "
+        "human again) or `expired`.",
+        annotations=READ_ONLY,
+        structured_output=False,
+    )
+    server.add_tool(
         traced(tools.record_outcome, trace),
         description="Keep what the human did with a search, so that travel-ops can be checked against it: `status` "
         "chosen (picked, not bought yet), booked (bought) or rejected; `choice` in a few words (flights SU6567 "
@@ -899,6 +953,17 @@ def create_server(
         annotations=LOCAL,
     )
     _strict(server)
+
+    @server.custom_route(CHECK_PATH + "/{name}", methods=["GET"])
+    async def check_picture(request):
+        from starlette.responses import Response
+
+        checks = tools.app.checks if tools.app is not None else None
+        shown = checks.shown(request.path_params["name"].removesuffix(".png")) if checks else None
+        if shown is None:
+            return Response(status_code=404)
+        return Response(shown.picture, media_type="image/png", headers={"cache-control": "no-store"})
+
     return server
 
 

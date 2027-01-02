@@ -35,6 +35,13 @@ class StayQuery:
     # The centre of the place, (lat, lon) from `geo.centre`, set by the search for the sources: a site that reads the
     # name alone can take it for a street of the same name elsewhere.
     center: tuple[float, float] | None = None
+    # Where a resumed search goes on: (source, EUR for the whole stay) for each source that stopped part of the way
+    # up the price. Everything cheaper was read before.
+    starts: tuple[tuple[str, float], ...] = ()
+
+    def start(self, source: str) -> float:
+        """The price of the whole stay, in EUR, from which `source` is to read; 0 from the beginning."""
+        return dict(self.starts).get(source, 0.0)
 
     @property
     def nights(self) -> int:

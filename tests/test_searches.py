@@ -308,3 +308,68 @@ def test_a_resumed_stay_search_keeps_what_compare_stays_found():
         "amount"
     ] == "290"
     assert {e["source"] for e in card["listed_on"]} == {"booking", "airbnb"}
+
+
+def hotel(ident, total, source="booking"):
+    from travelops.core.stays import Rate, Stay, StayOffer
+
+    link = Link(f"https://{source}.example/{ident}", "property")
+    return StayOffer(
+        Stay(source, ident, f"Hotel {ident}", "hotel", None, None, 9.0, 100),
+        Rate(Money(total, "EUR"), source, source, link, SEEN),
+    )
+
+
+async def test_resume_reads_on_from_the_price_a_source_stopped_at_and_adds_to_what_it_had(app):
+    from travelops.search import assemble_stays
+
+    def part(offers, **coverage):
+        cover = {"read": len(offers), "counted": None, "ceiling_eur": 300.0, "complete": False, "why": None, **coverage}
+        return offers, SourceReport("booking", Status.OK, "", [], len(offers), 3, 1.0, coverage=cover)
+
+    parts = [
+        part([hotel("a", 100), hotel("b", 150)], counted=4, why="budget", reached_eur=147.0),
+        ([], SourceReport("booking", Status.FAILED, "HTTP 502", [], 0, 1, 1.0)),
+        part([hotel("b", 149), hotel("c", 200), hotel("d", 250)], counted=3, complete=True),
+    ]
+    asked = []
+
+    async def search(query, sources, ctx, rates, currency, arrived=None, **kwargs):
+        asked.append(query.starts)
+        found = [parts[len(asked) - 1]]
+        arrived("booking", *found[0])
+        return assemble_stays(query, found, rates, currency)
+
+    tools = Tools(app, fake_searches(app, stays=search))
+    found = await tools.search_stays("Lisbon", "2027-03-13", "2027-03-15", sources=["booking"], max_total=300)
+    assert found["coverage"][0]["everything_under_eur"] == 147
+    failed = await tools.resume_search(found["search_id"])
+    assert failed["shown"]["of"] == 2 and failed["coverage"][0]["everything_under_eur"] == 147, "nothing is lost"
+    assert any("reading on from 147 EUR failed" in limit for limit in failed["report"]["limits"])
+    whole = await tools.resume_search(found["search_id"])
+    assert asked == [(), (("booking", 147.0),), (("booking", 147.0),)]
+    assert whole["resumed"]["went_on_from_eur"] == {"booking": 147.0}
+    line = whole["coverage"][0]
+    assert line["everything_read"] and (line["read"], line["site_counts"]) == (4, 4) and whole["shown"]["of"] == 4
+    assert [c["rates"][0]["total"]["amount"] for c in whole["cards"]][:2] == ["100", "149"], "the newer price stands"
+    done = await tools.resume_search(found["search_id"])
+    assert done["resumed"]["asked_again"] == [] and len(asked) == 3
+
+
+async def test_a_rest_the_human_ended_is_not_waited_out(app):
+    from travelops.search import assemble_stays
+
+    answers = [
+        ([], SourceReport("tripcom", Status.BLOCKED, "resting", [], 0, 0, 0.0, retry_after="2999-01-01T00:00:00+00:00")),
+        ([hotel("a", 100, "tripcom")], SourceReport("tripcom", Status.OK, "", [], 1, 1, 1.0)),
+    ]
+
+    async def search(query, sources, ctx, rates, currency, arrived=None, **kwargs):
+        found = [answers.pop(0)]
+        arrived("tripcom", *found[0])
+        return assemble_stays(query, found, rates, currency)
+
+    tools = Tools(app, fake_searches(app, stays=search))
+    found = await tools.search_stays("Lisbon", "2027-03-13", "2027-03-15", sources=["tripcom"])
+    again = await tools.resume_search(found["search_id"])
+    assert again["sources"][0]["status"] == "ok" and again["shown"]["of"] == 1

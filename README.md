@@ -240,7 +240,7 @@ Only `empty` means there is nothing for these dates. A price missing from one se
 
 | Status | Meaning | What to do |
 | --- | --- | --- |
-| `blocked` | The site refused, or the source is resting after a refusal | Wait for `retry_after`, then `resume` |
+| `blocked` | The site refused, or the source is resting after a refusal | Wait for `retry_after`, then `resume`; when the reason names `human_check`, pass the site's check yourself through your agent |
 | `throttled` | travel-ops' own request budget ran out; the site did not refuse | `resume` later |
 | `timeout` | No answer in time | `resume` |
 | `unreachable` | No connection was made | Check the network, VPN or proxy |

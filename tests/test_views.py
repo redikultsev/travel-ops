@@ -423,3 +423,25 @@ def test_value_sets_no_hotel_without_a_star_class_against_others_and_gives_the_m
     assert by_name["flat 0"]["value"]["peer_median"] == {"amount": "100.21", "currency": "EUR"}
     assert by_name["flat 0"]["value"]["alike"]["kind"] == "apartment"
     assert "without a star class" in shown["value_rule"]
+
+
+def test_every_source_has_its_funnel_from_what_was_read_to_what_is_left():
+    data = stays()
+    data["cards"][0]["listed_on"] = [{"source": "booking", "source_id": "dorm"}, {"source": "trivago", "source_id": "1"}]
+    cover = {"read": 5, "counted": 9, "ceiling_eur": 100.0, "complete": False, "why": "pages", "reached_eur": 82.4,
+             "applied": ["max_total"]}
+    data["sources"] = [
+        {"source": "booking", "status": "ok", "reason": "", "notes": [], "coverage": cover},
+        {"source": "trivago", "status": "ok", "reason": "", "notes": [],
+         "coverage": {"read": 1, "counted": None, "complete": True, "why": None}},
+        {"source": "airbnb", "status": "ok", "reason": "", "notes": []},
+        {"source": "tripcom", "status": "blocked", "reason": "the site asks", "notes": []},
+    ]
+    booking, trivago, airbnb, tripcom = stays_view(data, min_rating=8.5, max_total=50)["coverage"]
+    assert (booking["read"], booking["site_counts"], booking["with_price"], booking["left"]) == (5, 9, 3, 1)
+    assert booking["hidden_by"] == {"min_rating": {"hidden": 1, "unknown": 0}, "max_total": {"hidden": 1, "unknown": 0}}
+    assert booking["site_filtered_by"] == ["max_total"] and booking["why"] == "one search may read no more pages"
+    assert booking["everything_under_eur"] == 82 and "resume_search" in booking["goes_on"]
+    assert trivago["everything_read"] and trivago["left"] == 1 and "why" not in trivago
+    assert airbnb["hidden_by"] == {"min_rating": {"hidden": 0, "unknown": 1}} and "ceiling" in airbnb["why"]
+    assert tripcom["status"] == "blocked" and tripcom["why"] == "the site asks" and tripcom["read"] == 0

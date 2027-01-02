@@ -21,6 +21,23 @@ count plus `children_ages` joined by dashes ("3-9").
 ("Sibenik, 0.4 miles to City center"), `main_image` and `accommodation_url` (a
 trivago page of that deal).
 
+## Everything under a ceiling
+
+`price_range` (`minPrice`, `maxPrice`, `budgetType: PRICE_PER_STAY`) limits a list to a range of the stay's price. A
+list holds 25 stays at most, so a range whose list is shorter was read whole; a full one is cut in two at its middle
+price, and each half is asked again. Up to 40 lists a search, cheapest first; cut short, `coverage.reached_eur` is the
+price everything under which was read, and a resumed search goes on from it. A euro's range with a full list cannot be
+cut: `crowded`. One large city, six nights, rating 8+, under a ceiling (2027-01-02): 265 stays in 37 lists, every range
+short, 137 seconds; as ranked and by star class the same search had given 104.
+
+`trivago-accommodation-radius-search`, which the server recommends for a town, was tried and is not used: it returned
+stays within about 2.5 km of the point only (19 of the 265), and its schema has no radius.
+
+`filters` carries `must_have` words (kitchen, breakfast, ac, pool, parking, pets, wifi); the stays answered are taken
+to have them, on the word of the filter.
+
+Without a ceiling there is no end to read to: one list as ranked and one per star class, as below.
+
 ## Limits
 
 - A metasearch: one advertiser's price per stay. The seller is recorded as

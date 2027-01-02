@@ -9,7 +9,7 @@ import math
 import re
 from urllib.parse import urlencode
 from ...net.client import Blocked
-from ..base import NotConfigured, ParseError
+from ..base import GOES_ON, NotConfigured, ParseError, applied_bars, budget_spent
 
 URL = "https://www.booking.com/searchresults.html"
 AUTOCOMPLETE = "https://accommodations.booking.com/autocomplete.json"
@@ -35,6 +35,7 @@ WHY = {
     "end": "the walk read Booking's list to its end, but some it counts show a price above the ceiling: its filter "
     "goes by another price than its cards show",
     "time": "partial results: the time for one answer ran out before the walk's end",
+    "refused": "Booking refused a page after these: it rests for a day",
     "fault": "Booking failed on a page (HTTP 5xx)",
     "stray": "Booking answered a page with something other than results",
 }
@@ -96,6 +97,7 @@ class Source:
     walked: bool = False  # the walk reached the last page of what passes the filters
     ended: str | None = None  # why the walk stopped: a key of WHY
     asked: bool = False
+    reached: int = 0  # the night's price the walk got to
 
     def max_requests(self, query):
         return 1 + (SWEEP_PAGES if query.max_night_eur else PAGES)
@@ -136,6 +138,15 @@ class Source:
             max_age=240,
         )
 
+    def _token(self, params, ctx):
+        """The session's cookies, asked for when a request is about to leave: waiting for its turn can take longer
+        than the token lives, and a stale one is answered with a challenge, which rests Booking for a day."""
+
+        async def cookies():
+            return (await self._session(params, ctx)).cookies
+
+        return cookies
+
     async def lookup(self, query, name, ctx, seen_at):
         """One property by its name, at the dates of `query`: Booking's own search box names it, and a results
         page for that one property shows its card first. A results page for the name as text would show the
@@ -152,7 +163,7 @@ class Source:
                 queue="lookup",
                 json={"query": name, "language": "en-gb", "size": 5},
                 headers={"origin": "https://www.booking.com", "referer": "https://www.booking.com/"},
-                cookies=session.cookies,
+                cookies=self._token(params, ctx),
                 impersonate=session.impersonate,
                 blocked_if=challenge,
             )
@@ -166,7 +177,7 @@ class Source:
                 "GET",
                 URL,
                 params=params,
-                cookies=session.cookies,
+                cookies=self._token(params, ctx),
                 impersonate=session.impersonate,
                 headers={"accept-language": "en-GB,en;q=0.9"},
                 blocked_if=challenge,
@@ -207,7 +218,7 @@ class Source:
                 "GET",
                 URL,
                 params=dict(params, nflt=filters(query, low, top)),
-                cookies=session.cookies,
+                cookies=self._token(params, ctx),
                 impersonate=session.impersonate,
                 # No user-agent header: with the headless browser's own one Booking served a page without results.
                 headers={"accept-language": "en-GB,en;q=0.9"},
@@ -227,7 +238,9 @@ class Source:
             await self._walk(query, ctx, page, high)
         except Blocked:
             ctx.browser.drop(self.name)
-            raise
+            if not raws:
+                raise
+            self.ended = "refused"  # the source rests; what it gave before is real
         if faults and not raws:
             from ..base import SourceFault
 
@@ -244,9 +257,10 @@ class Source:
         400 EUR, 2026-10-10). The walk reads 67 of those 75 in four pages and says so."""
         from ..base import ParseError
 
-        self.ended, low = "pages", 0
+        self.ended, low = "pages", math.floor(query.start(self.name) / query.nights)
+        self.reached = low
         for number in range(SWEEP_PAGES if self.asked else PAGES):
-            if number and self._spent(ctx):
+            if number and budget_spent(ctx, self.name):
                 self.ended = "budget"
                 return
             try:
@@ -281,18 +295,7 @@ class Source:
                 if step <= low:
                     self.ended = "ceiling"
                     return
-            low = step
-
-    def _spent(self, ctx) -> bool:
-        """Whether the next page would wait for our request budget to free: other searches spent it. The walk stops
-        there with what it read, rather than lose it all to the run's deadline."""
-        net = ctx.net
-        limiter = getattr(net, "limiter", None)
-        if limiter is None:
-            return False
-        from ...net.limiter import Limiter
-
-        return limiter.window_wait(Limiter.bucket(self.name, getattr(net, "exit", ""))) > 0
+            low = self.reached = step
 
     def parse(self, raws, query, seen_at):
         import re
@@ -482,8 +485,10 @@ class Source:
             ceiling,
             bool(ceiling) and self.walked and counted is not None and read >= counted,
         )
-        if ceiling and counted is not None and not coverage.complete:
+        coverage.applied = applied_bars(query, amenities=FACILITIES)
+        if not coverage.complete and self.ended and not (self.walked and not ceiling):
             coverage.why = self.ended
+            coverage.reached_eur = float(self.reached * query.nights) if self.ended in GOES_ON else None
         if not unique:
             return Parsed([], notes, coverage)
         if coverage.complete:
@@ -520,19 +525,13 @@ class Source:
 
     async def fetch_details(self, url, place, ctx):
         # The same short-lived token as a search: the browser earns it on a results page.
-        session = await ctx.browser.get(
-            self.name,
-            URL + "?" + urlencode({"ss": place}),
-            engine="chromium",
-            ready_cookie="aws-waf-token",
-            max_age=240,
-        )
+        session = await self._session({"ss": place}, ctx)
         try:
             response = await ctx.net.request(
                 self.name,
                 "GET",
                 url,
-                cookies=session.cookies,
+                cookies=self._token({"ss": place}, ctx),
                 impersonate=session.impersonate,
                 headers={"accept-language": "en-GB,en;q=0.9"},
                 blocked_if=challenge,

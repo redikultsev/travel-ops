@@ -22,7 +22,7 @@ RULES: dict[str, Rule] = {
     # Public MCP servers made for agents.
     "kiwi": Rule(interval=5, jitter=1.5, window=30, per=600, quarantine=1800),
     "skiplagged": Rule(interval=5, jitter=1.5, window=30, per=600, quarantine=1800),
-    "trivago": Rule(interval=3, jitter=1, window=30, per=600, quarantine=1800),
+    "trivago": Rule(interval=3, jitter=1, window=45, per=600, quarantine=1800),
     "12go": Rule(interval=5, jitter=1.5, window=30, per=600, quarantine=1800),
     "12go/handshake": Rule(interval=1, jitter=0.5, window=30, per=600, quarantine=1800),
     # FlixBus's own shop JSON; city lookups are cached and wait in a short line of their own.

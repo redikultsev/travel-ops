@@ -94,7 +94,9 @@ it. The token arrives in under a second. The browser's own page loses the query 
 results, so it serves only to mint the cookie. The search pages are then fetched over HTTP with
 those cookies, Chrome impersonation and `accept-language: en-GB`. Do not send the headless
 browser's user-agent: with it Booking answered 200 with a page that had no results. The token
-is short-lived: a saved session is reused for at most four minutes.
+is short-lived: a saved session is reused for at most four minutes. Its age is checked when a request's turn has come,
+not when it joins the line: our own spacing and budget can hold a request for minutes, and a token that grew old in the
+line is answered with a challenge, which rests Booking for a day.
 
 ## Recorded response check
 

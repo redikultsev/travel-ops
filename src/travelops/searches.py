@@ -21,14 +21,16 @@ from .core.report import SourceReport, Status
 from .journal import RECORD, recorder
 from .kinds import KINDS, Kind
 from .memory import REUSE_SECONDS, Stored
+from .net.limiter import Limiter
 from .rates import load_rates
+from .sources.base import goes_on_from
 from .search import until
 
 
 # Fields added after recordings were made: left out of the key while unset, so the recordings still answer.
 UNSET_IF_NONE = frozenset({"min_rating", "max_total", "max_night_eur"})
 # Fields the search derives for its sources from what was asked: never part of the question.
-DERIVED = frozenset({"max_night_eur", "center"})
+DERIVED = frozenset({"max_night_eur", "center", "starts"})
 
 
 log = logging.getLogger("travelops.searches")
@@ -142,6 +144,7 @@ class Resumption:
     later: dict[str, float]  # sources that may be asked only from then (epoch seconds), left as they were
     wait: float  # seconds before the first of `again` may be asked: none of them can be now
     seconds: float  # the whole wait: `wait` and request spacing
+    onward: dict[str, float]  # of `again`, those that go on from a price (EUR, the whole stay), not from the start
 
     def why(self) -> str:
         if not self.wait:
@@ -302,12 +305,15 @@ class Searches:
             journal.search_finished(stored.id, result)
         return Stored(stored.id, kind.name, at, json.loads(json.dumps(result, default=str)), fresh=True)
 
-    async def _kept(self, kind: Kind, ident: str, plan, found, stamps, rates, warning, sources, sharing=1, *, within):
+    async def _kept(self, kind: Kind, ident: str, plan, found, stamps, rates, warning, sources, sharing=1, *, within, before=None):
         """Search `sources`, keeping each one's offers and the result so far the moment it answers: a search cut
-        short (a signal, a closed browser, a restart) leaves what arrived, the others `unfinished`."""
+        short (a signal, a closed browser, a restart) leaves what arrived, the others `unfinished`. `before` is what
+        a source that goes on had brought: what it brings now is added to it."""
         app = self.app
 
         def arrived(name, offers, report):
+            if before and name in before:
+                offers, report = gone_on(before[name], (offers, report))
             found[name] = (offers, report)
             stamps[name] = app.results.clock()
             # Keeping is a safeguard: a failure to keep must not cost the search itself.
@@ -389,16 +395,30 @@ class Searches:
             raise ValueError(f"{search_id!r} was kept before searches could be resumed; search again with refresh")
         reports = {r["source"]: r for r in stored.result["sources"]}
         now = time.time()
+        onward = {
+            name: start
+            for name in plan["sources"]
+            if name in arrivals and (start := goes_on_from(reports.get(name))) is not None
+        }
         missing = [
             name
             for name in plan["sources"]
-            if name not in arrivals or (reports.get(name) or {}).get("status") not in ("ok", "empty")
+            if name not in arrivals
+            or name in onward
+            or (reports.get(name) or {}).get("status") not in ("ok", "empty")
         ]
         later = {}
         for name in missing:
-            when = (reports.get(name) or {}).get("retry_after")
+            report = reports.get(name) or {}
+            when = report.get("retry_after")
+            rest = self.app.limiter.state(Limiter.bucket(name, self.app.net.exit)).quarantined_until
+            # A rest the human ended (`human_check`) is over, whatever the report said then.
+            if when and report.get("status") == Status.BLOCKED and rest <= now:
+                when = None
             if when and (moment := datetime.fromisoformat(when).timestamp()) > now:
                 later[name] = moment
+            elif rest > now:
+                later[name] = rest
         again = [name for name in missing if name not in later]
         wait = 0.0
         if not again and later:
@@ -410,7 +430,8 @@ class Searches:
             if again
             else 0.0
         )
-        return Resumption(stored, plan, arrivals, again, later, wait, wait + spacing)
+        onward = {name: start for name, start in onward.items() if name in again}
+        return Resumption(stored, plan, arrivals, again, later, wait, wait + spacing, onward)
 
     async def resume(self, search_id: str, confirm: bool = False) -> Stored:
         """Ask again the sources of a search that did not answer, and merge what they bring into the same search:
@@ -442,8 +463,10 @@ class Searches:
         found = {
             name: value
             for name, (at, value) in plan.arrivals.items()
-            if name in asked["sources"] and name not in plan.again
+            if name in asked["sources"] and (name not in plan.again or name in plan.onward)
         }
+        if plan.onward:
+            asked = dict(asked, query=replace(asked["query"], starts=tuple(plan.onward.items())))
         stamps = {name: plan.arrivals[name][0] for name in found}
         for name in asked["sources"]:
             old = next((r for r in stored.result["sources"] if r["source"] == name), None)
@@ -458,7 +481,10 @@ class Searches:
         warning = shared_budgets(self.running.others())
         self.underway[stored.id] = kind.name
         again = kind.sources(plan.again)
-        search = await self._kept(kind, stored.id, asked, found, stamps, rates, warning, again, within=within)
+        before = {name: found[name] for name in plan.onward}
+        search = await self._kept(
+            kind, stored.id, asked, found, stamps, rates, warning, again, within=within, before=before
+        )
         for report in search.reports:  # a search that does not say when each source answers
             if report.source in plan.again and report.source not in found:
                 found[report.source] = ([], report)
@@ -466,6 +492,7 @@ class Searches:
         kept_lookups(stored.result, result, asked["currency"])
         result["resumed"] = {
             "asked_again": plan.again,
+            **({"went_on_from_eur": plan.onward} if plan.onward else {}),
             "at": stamp_iso(time.time()),
             **({"not_yet": {name: until(moment) for name, moment in plan.later.items()}} if plan.later else {}),
         }
@@ -503,6 +530,47 @@ class Searches:
         shown = self.view(kind, self.stored(kind, search_id), limit, **filters)
         shown.pop("sources", None)
         return shown
+
+
+def gone_on(before: tuple, now: tuple) -> tuple[list, SourceReport]:
+    """What a source had brought and what it read further up the price, as one answer. A source that failed this
+    time keeps what it had, and the report says why it got no further."""
+    (had, old), (got, new) = before, now
+    was = dict(old.coverage or {})
+    if new.status not in (Status.OK, Status.EMPTY):
+        why = "refused" if new.status == Status.BLOCKED else was.get("why")
+        note = f"truncated: reading on from {was.get('reached_eur', 0):.0f} EUR failed: {new.status}: {new.reason}"
+        return had, replace(
+            old,
+            coverage=dict(was, why=why),
+            notes=[n for n in old.notes if not n.startswith("truncated: reading on")] + [note],
+            requests=old.requests + new.requests,
+            retry_after=new.retry_after,
+        )
+    have = {offer.stay.source_id for offer in had}
+    fresh = {offer.stay.source_id for offer in got}
+    offers = [offer for offer in had if offer.stay.source_id not in fresh] + got
+    cover = dict(new.coverage or {})
+    cover["read"] = was.get("read", 0) + min(cover.get("read", 0), len(fresh - have))
+    cover["counted"] = was.get("counted") if was.get("counted") is not None else cover.get("counted")
+    ended = cover.get("complete") or cover.get("why") == "end"
+    cover["complete"] = bool(ended and (cover["counted"] is None or cover["read"] >= cover["counted"]))
+    if cover["complete"]:
+        cover["why"] = None
+    elif ended:
+        cover["why"] = "end"
+    start = was.get("reached_eur") or 0
+    if cover.get("reached_eur") is not None and cover["reached_eur"] <= start:
+        cover["reached_eur"] = None  # it got no further: asking once more would read the same again
+    notes = [f"read in parts: {len(had)} offers up to {start:.0f} EUR for the stay, then on from there", *new.notes]
+    return offers, replace(
+        new,
+        status=Status.OK if offers else Status.EMPTY,
+        offers=len(offers),
+        requests=old.requests + new.requests,
+        coverage=cover,
+        notes=notes,
+    )
 
 
 def kept_lookups(before: dict, after: dict, currency: str) -> None:

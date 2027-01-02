@@ -16,7 +16,7 @@ from ...core.money import Money
 from ...core.stays import Claim, Rate, Stay, StayOffer, StayQuery, kind_of_room, rating_out_of_10
 from ...geo import distance_km, same_country
 from ...net.cache import RawCache
-from ..base import NotConfigured, Parsed, ParseError
+from ..base import Coverage, NotConfigured, Parsed, ParseError
 from ._html import money
 
 HOME = "https://www.trip.com/hotels/?locale=en-XX&curr=EUR"
@@ -350,4 +350,5 @@ class Source:
         ]
         if sold_out:
             notes.append(f"{sold_out} stays without a price at these dates left out")
-        return Parsed(offers, notes)
+        ceiling = float(query.max_night_eur * query.nights) if query.max_night_eur else None
+        return Parsed(offers, notes, Coverage(len(seen), None, ceiling, why="no_count"))

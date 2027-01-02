@@ -15,6 +15,7 @@ from .geo import distance_km
 from .cards import BASES, amount, cheapest, order
 from .cards import price_basis as basis_of
 from .serialize import leg_options, shortlist
+from .sources.base import goes_on_from
 
 FLIGHT_SORTS = ("price", "duration", "departure", "comfort")
 STAY_SORTS = ("price", "rating", "reviews", "center", "value")
@@ -28,14 +29,22 @@ OTHER_CENTER_KM = 2.0
 class Hidden:
     """Counts what each filter hides. A filter that hides nothing is still listed: it was applied."""
 
-    def __init__(self) -> None:
+    def __init__(self, sources=None) -> None:
+        """`sources(card)` names the sources a card came from: what each filter hid is then counted for each."""
         self.by: list[dict] = []
+        self.sources = sources
+        self.per_source: dict[str, dict[str, dict[str, int]]] = {}
 
     def apply(self, cards: list[dict], name: str, value, verdict) -> list[dict]:
         """`verdict(card)` is True to keep, False to hide, None when the card does not say."""
         kept, hidden, unknown = [], 0, 0
         for card in cards:
+            listed = self.sources(card) if self.sources and card else ()  # before the verdict drops its rates
             answer = verdict(card)
+            if not answer:
+                for source in listed:
+                    tally = self.per_source.setdefault(source, {}).setdefault(name, {"hidden": 0, "unknown": 0})
+                    tally["unknown" if answer is None else "hidden"] += 1
             if answer:
                 kept.append(card)
             elif answer is None:
@@ -442,7 +451,7 @@ def stays_view(
     centre of the place, and the view's `center` is that point, with the town's in `town_center`."""
     if sort not in STAY_SORTS:
         raise ValueError(f"sort must be one of: {', '.join(STAY_SORTS)}")
-    cards, hidden = result["cards"], Hidden()
+    cards, hidden = result["cards"], Hidden(listed_by)
     every_card = list(cards)
     center = result.get("center")
     if near:
@@ -652,11 +661,61 @@ def stays_view(
             f"the sources were asked only for stays within {', '.join(looser)}: this view cannot show what they "
             "left out; search again with the looser bar"
         )
+    result["coverage"] = funnel(result.get("sources", []), every_card, cards, hidden)
     shortlist(result, limit)
     result["shown"]["sorted_by"] = sort
     result["report"] = brief(result.get("sources", []), result.get("source_selection"))
     result["report"]["limits"] += elsewhere + _place_notes(result.get("center"), every_card, bool(near))
     return result
+
+
+def listed_by(card: dict) -> list[str]:
+    return list(dict.fromkeys(entry["source"] for entry in card.get("listed_on") or [card["stay"]]))
+
+
+# Why a source's read is not known to be whole, for a person. The source's own notes have the detail.
+WHY_NOT_ALL = {
+    "no_count": "the site gives no total and no way to prove that everything was read",
+    "pages": "one search may read no more pages",
+    "budget": "our own request budget for the site ran out",
+    "time": "the time for one answer ran out",
+    "refused": "the site refused a page",
+    "fault": "the site failed on a page",
+    "ceiling": "the site's price filter goes by another price than it shows",
+    "end": "its list was read to the end, yet it counts more: its filter goes by another price than it shows",
+    "stray": "the site answered a page with something else",
+    "crowded": "one price holds more stays than a list shows",
+}
+
+
+def funnel(reports: list[dict], every: list[dict], kept: list[dict], hidden: Hidden) -> list[dict]:
+    """Source by source: how much of the site was read, what its own filters were asked for, what each of ours then
+    hid, and how many stays are left. The answer to "did you look at everything?"."""
+    table = []
+    for report in reports:
+        source, cover = report["source"], report.get("coverage") or {}
+        mine = [card for card in every if source in listed_by(card)]
+        line = {
+            "source": source,
+            "status": report["status"],
+            "read": cover.get("read", len(mine)),
+            "site_counts": cover.get("counted"),
+            "everything_read": bool(cover.get("complete")),
+            "site_filtered_by": list(cover.get("applied") or ()),
+            "with_price": len(mine),
+            "hidden_by": hidden.per_source.get(source, {}),
+            "left": sum(1 for card in kept if source in listed_by(card)),
+            "pages_opened": sum(1 for card in mine if card["stay"].get("details_read")),
+        }
+        if report["status"] not in ("ok", "empty"):
+            line["why"] = report.get("reason")
+        elif not cover.get("complete"):
+            line["why"] = WHY_NOT_ALL.get(cover.get("why") or "", "no price ceiling was asked, so not everything was read")
+            if goes_on_from(report) is not None:
+                line["everything_under_eur"] = round(cover["reached_eur"])
+                line["goes_on"] = "resume_search reads on from there"
+        table.append(line)
+    return table
 
 
 PEERS = 5

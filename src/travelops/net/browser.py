@@ -22,6 +22,7 @@ from typing import Awaitable, Callable, Literal
 
 from .cache import RawCache
 from .client import Blocked, Net, Offline
+from .human import HumanCheck, Visitor
 from .limiter import Limiter, Quarantined
 from .tally import count, seen
 
@@ -101,10 +102,12 @@ def camoufox_options(proxy: str | None, headless: bool) -> dict:
 
 
 @asynccontextmanager
-async def camoufox(proxy: str | None, headless: bool):
+async def camoufox(proxy: str | None, headless: bool, visitor: Visitor | None = None):
     from camoufox.async_api import AsyncCamoufox
 
     options = await asyncio.to_thread(camoufox_options, proxy, headless)
+    if visitor is not None:
+        options = visitor.dress(options)
     async with AsyncCamoufox(from_options=options) as browser:
         yield browser
 
@@ -154,11 +157,20 @@ CHECK_BOX = """() => [...document.querySelectorAll(
     return b.width > 50 && b.height > 30 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0'})"""
 
 
-def asked_to_prove(what: str) -> Blocked:
-    return Blocked(
-        f"the site asks the visitor to prove they are human ({what}): captchas are not solved here, "
-        "its prices can be seen by opening it yourself"
+def asked_to_prove(what: str) -> HumanCheck:
+    return HumanCheck(
+        f"the site asks the visitor to prove they are human ({what}): captchas are not solved here, the human can "
+        "pass it themselves with `human_check`; then resume the search"
     )
+
+
+async def shown_check(page) -> str | None:
+    """The check a page shows, in its own words; None when it shows none."""
+    title = await page.title()
+    words = CHECK.search(title) or CHECK.search((await page.evaluate("document.body.innerText"))[:5000])
+    if CHECK_PAGE.search(page.url) or words or await page.evaluate(CHECK_BOX):
+        return repr(words[0]) if words else "a check on the page"
+    return None
 
 
 async def unanswered(page) -> Exception:
@@ -167,9 +179,8 @@ async def unanswered(page) -> Exception:
 
     try:
         title = await page.title()
-        words = CHECK.search(title) or CHECK.search((await page.evaluate("document.body.innerText"))[:5000])
-        if CHECK_PAGE.search(page.url) or words or await page.evaluate(CHECK_BOX):
-            return asked_to_prove(repr(words[0]) if words else "a check on the page")
+        if what := await shown_check(page):
+            return asked_to_prove(what)
     except Error:
         return NoAnswer("the page opened, did not make the search we know, and could not be read for the reason")
     return NoAnswer(
@@ -189,6 +200,7 @@ async def capture(
     until=None,
     patience: float = 0,
     then=None,
+    visitor: Visitor | None = None,
 ) -> list[bytes]:
     """Open a page as a person would and keep the bodies of the answers it receives from URLs matching `pattern`,
     once the page has had one. For a site whose requests the page signs itself: the browser makes the search, and
@@ -196,13 +208,17 @@ async def capture(
     comes only while one types, such as a search box's suggestions. `until(bodies)` says when a search the page
     keeps polling has finished; the page is watched for up to `patience` seconds for it. `then(bodies)` may give a
     script for the page to run once it is done, as the page's own "show more" would: its text answer is kept too.
-    Camoufox only."""
+    `visitor` is the browser a human passed the site's check in: the page is opened as it, and it keeps the cookies
+    the visit leaves. Camoufox only."""
     from playwright.async_api import TimeoutError as PageTimeout
 
     wanted, bodies, arrived = re.compile(pattern), [], asyncio.Event()
 
-    async with camoufox(proxy, headless) as browser:
-        page = await browser.new_page()
+    async with camoufox(proxy, headless, *([visitor] if visitor else [])) as browser:
+        if visitor is not None:
+            page = await (await browser.new_context(storage_state=str(visitor.state))).new_page()
+        else:
+            page = await browser.new_page()
 
         async def keep(response):
             if wanted.search(response.url):
@@ -266,6 +282,8 @@ async def capture(
             if len(bodies) == before:
                 break
             await page.wait_for_timeout(1500)
+        if visitor is not None:
+            visitor.keep(await page.context.storage_state())
     return bodies
 
 
@@ -370,6 +388,10 @@ class BrowserSessions:
         """The Chrome profile the user signs in to for `source`; it exists once they have."""
         return self.dir.parent / "profiles" / source
 
+    def visitor(self, source: str) -> Visitor:
+        """The browser in which the human passed `source`'s check, kept per exit address as sessions are."""
+        return Visitor(self.dir.parent / "visitors" / f"{source}@{self.exit or 'direct'}".replace(":", "_"))
+
     def signed_in(self, source: str) -> bool:
         """Whether the user signed in to `source` with `travelops login`: its sessions are theirs, not anyone's."""
         return (self.profile(source) / SIGNED).exists()
@@ -453,14 +475,18 @@ class BrowserSessions:
         seen("browser_pages")
         seen(f"bucket:{bucket}")
         try:
+            visitor = self.visitor(source)
             extra = {
+                **({"visitor": visitor} if visitor.known() else {}),
                 **({"typed": typed} if typed else {}),
                 **({"scrolls": scrolls} if scrolls else {}),
                 **({"until": until, "patience": patience} if until else {}),
                 **({"then": then} if then else {}),
             }
             bodies = await self.capturer("camoufox", url, pattern, self.proxy, headless, **extra)
-        except Blocked:
+        except Blocked as refusal:
+            if isinstance(refusal, HumanCheck):
+                visitor.ask(url)
             if self.limiter is not None:
                 self.limiter.blocked(bucket)
                 if queue:  # a refusal on any line rests the whole site

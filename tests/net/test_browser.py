@@ -261,7 +261,7 @@ LIST_PAGE = "https://www.trip.example/flights/list?back=https%3A%2F%2Fverify.exa
     ],
 )
 async def test_a_page_that_made_no_search_is_a_refusal_only_when_it_shows_a_check(url, title, text, box, refused):
-    from travelops.net.browser import CHECK_BOX, NoAnswer, unanswered
+    from travelops.net.browser import CHECK_BOX, HumanCheck, NoAnswer, unanswered
 
     class Page:
         async def title(self):
@@ -272,7 +272,7 @@ async def test_a_page_that_made_no_search_is_a_refusal_only_when_it_shows_a_chec
 
     page = Page()
     page.url = url
-    assert type(await unanswered(page)) is (Blocked if refused else NoAnswer)
+    assert type(await unanswered(page)) is (HumanCheck if refused else NoAnswer)
 
 
 @pytest.mark.parametrize("redirected", [True, False])

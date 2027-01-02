@@ -6,16 +6,23 @@
    party fixed.
 2. Call `search_stays` once for the approved query and respect confirmation. Pass
    the human's rating bar as `min_rating` and budget as `max_total`: the sources
-   then read deeper into what passes them. Booking walks up the price page by
-   page and says how many of the properties it counts were seen; trivago is
-   asked once per star class, Google Hotels once by price and once per hotel class; Airbnb and Trip.com read
-   several pages. With `max_total` each of Airbnb and Booking sets what it read
-   against the site's own count under it, in its `coverage`: Airbnb reads
-   everything ("complete, 203 read of 203"); Booking walks to the end and says
-   its gap ("67 read of 75"). Say it in the answer, source by source. A source
-   not complete, or a search without `max_total`, means the cheapest shown may
-   not be the cheapest there is: say that too, and offer a ceiling. trivago,
-   Google Hotels and Trip.com give no count to check against. Choose
+   then read deeper into what passes them: without `max_total` no source reads
+   everything, so offer a ceiling when the human gives none. Under it Booking,
+   trivago, Google Hotels and Airbnb read up the price from the cheapest until
+   nothing is left or their budget of requests is spent.
+
+   The view's `coverage` has a line for every source; put it in the answer
+   before the options, source by source: `read` of `site_counts` (null: the site
+   gives no total), `everything_read` (true is proven: every list ended before
+   the site's limit, or the count was met), what the site filtered itself
+   (`site_filtered_by`), what each filter here then hid (`hidden_by`: `hidden`
+   failed it, `unknown` only does not say), how many are `left`, and on how many
+   the property's own page was read (`pages_opened`). `why` says what stopped a
+   source that is not whole. With `goes_on`, everything up to
+   `everything_under_eur` was read: call `resume_search`, which reads on from
+   there and adds to the same search; repeat until no line has `goes_on`, before
+   you recommend. A source that stays not whole means the cheapest shown may not
+   be the cheapest there is: say so and do not call an option the best. Choose
    from the detailed cards and the `rest` rows together. The
    engine applies the profile's `min_rating` itself and says in `filtered` what it
    hid: stays below the bar, and separately stays with no rating at all.

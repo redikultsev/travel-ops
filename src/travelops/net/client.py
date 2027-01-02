@@ -8,7 +8,7 @@ import time
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from typing import Awaitable, Callable
 from urllib.parse import urlsplit
 
 from curl_cffi.requests import AsyncSession
@@ -90,7 +90,7 @@ class Net:
         json: object = None,
         data: object = None,
         headers: dict | None = None,
-        cookies: dict | None = None,
+        cookies: dict | Callable[[], Awaitable[dict]] | None = None,
         impersonate: str | None = None,
         cache_ttl: float = 0,
         timeout: float | None = None,
@@ -101,7 +101,9 @@ class Net:
         """`queue` names a second line of the same source with its own spacing, for requests that are not
         searches (a protocol handshake). It shares the fate of the source: a source that rests is not asked
         through any line, and a refusal on any line rests the source. `reuse_if` tells a cached answer worth
-        serving from one that is asked again: an error kept for a month would cost the month."""
+        serving from one that is asked again: an error kept for a month would cost the month. `cookies` may be a
+        coroutine function, called when the request's turn has come: a token that lives for minutes is then earned
+        after the wait, not before it."""
         key = RawCache.key(method, url, params, json if json is not None else data)
         if self.offline:
             if hit := self._replayed(key, method, url):
@@ -122,6 +124,8 @@ class Net:
         seen("waited_s", time.monotonic() - waiting)
         seen(f"bucket:{bucket}")  # each line of a source has its own budget
         count(self.counts, source)
+        if callable(cookies):
+            cookies = await cookies()
         resp = await self._send(
             method,
             url,

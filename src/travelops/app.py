@@ -10,6 +10,7 @@ from .journal import Journal
 from .memory import Results
 from .net.client import Net
 from .net.browser import BrowserSessions
+from .net.human import HumanChecks
 from .net.limiter import Limiter
 from .profile import Profile, data_dir, load_profile
 from .sources import RULES
@@ -32,11 +33,14 @@ class App:
     watches: Watches | None = None  # saved searches that `travelops watch run` repeats
     data: Path | None = None  # searches, cache and request budgets; shared by every process that uses it
     journal: Journal | None = None  # what was searched, answered, viewed and chosen; none in a replay
+    checks: HumanChecks | None = None  # sites' checks waiting for the human; none in a replay
     closed: bool = False
 
     async def close(self):
         if not self.closed:
             try:
+                if self.checks is not None:
+                    await self.checks.close()
                 await self.net.close()
             finally:
                 self.net.cache.db.close()
@@ -77,6 +81,7 @@ def build(root: Path, proxy: str | None = None) -> App:
         watches=Watches(data / "watches.sqlite"),
         data=data,
         journal=open_journal(data / "journal.sqlite"),
+        checks=HumanChecks(browser),
     )
 
 

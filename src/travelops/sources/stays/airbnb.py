@@ -7,7 +7,7 @@ Copyright (c) 2024 John, https://github.com/johnbalvin/pyairbnb/blob/main/src/py
 
 import math
 from urllib.parse import quote
-from ..base import Coverage, NotConfigured
+from ..base import Coverage, NotConfigured, applied_bars, budget_spent
 
 
 def challenge(response):
@@ -117,6 +117,8 @@ class Source:
     counted: int | None = None  # Airbnb's count under the asked ceiling
     cut: bool = False  # the sweep ran out of pages before its bands did
     late: bool = False  # it ran out of time
+    why: str | None = None  # why the sweep was cut: "pages", "budget", "time", "refused"
+    reached: int | None = None  # the total (EUR) everything cheaper than which was read, when it was cut
 
     async def fetch(self, query, ctx):
         if query.rooms != 1:
@@ -176,24 +178,31 @@ class Source:
         from ...net.client import Blocked
 
         self.ceiling, self.asked, self.cut, self.late = ceiling, True, False, False
-        raws, bands, leaves, left = [], [(0, ceiling)], [], SWEEP_PAGES
+        self.why = self.reached = None
+        floor = min(int(query.start(self.name)), ceiling - 1)
+        raws, bands, leaves, left = [], [(floor, ceiling)], [], SWEEP_PAGES
         whole: int | None = None
+
+        def cut(why: str, low: int) -> None:
+            self.cut, self.why, self.late = True, why, self.late or why == "time"
+            self.reached = low if self.reached is None else min(self.reached, low)
+
         while bands:
             low, high = bands.pop(0)
-            if left <= 0:
-                self.cut = True
+            if left <= 0 or (raws and budget_spent(ctx, self.name)):
+                cut("pages" if left <= 0 else "budget", low)
                 break
             try:
                 body = await self._page(query, ctx, None, high, low)
-            except TimeoutError:
+            except (TimeoutError, Blocked) as exc:
                 if not raws:
                     raise
-                self.cut = self.late = True
+                cut("time" if isinstance(exc, TimeoutError) else "refused", low)
                 break
             left -= 1
             raws.append(body)
             count = places(body)
-            if whole is None and low == 0 and high == ceiling:
+            if whole is None and low == floor and high == ceiling:
                 whole = count
             if count is None:
                 self.cut = True  # no count: what this band holds is not known
@@ -210,16 +219,16 @@ class Source:
                 self.cut = True
             for cursor in cursors[1:]:
                 if left <= 0:
-                    self.cut = True
+                    cut("pages", low)
                     break
                 try:
                     raws.append(await self._page(query, ctx, cursor, high, low))
-                except Blocked:
-                    raise
                 except Exception as exc:
-                    self.cut, self.late = True, self.late or isinstance(exc, TimeoutError)
+                    cut("time" if isinstance(exc, TimeoutError) else "refused" if isinstance(exc, Blocked) else "fault", low)
                     break
                 left -= 1
+            if self.reached is not None:
+                break
         self.counted = whole if whole is not None and whole < 1000 else (sum(leaves) if not self.cut else None)
         return raws
 
@@ -432,7 +441,9 @@ class Source:
             self.counted if self.asked else None,
             float(self.ceiling) if self.asked else None,
             self.asked and not self.cut and self.counted is not None and len(seen) >= self.counted,
-            "time" if self.late else None,
+            "time" if self.late else self.why,
+            float(self.reached) if self.asked and self.reached is not None else None,
+            applied_bars(query, rating=False),
         )
         if not offers:
             if unpriced and not monthly:

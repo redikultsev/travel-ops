@@ -15,7 +15,10 @@ every such route was called `blocked` and rested Trip.com for an hour, its stays
 
 **The human check.** From a server's address `https://www.trip.com/hotels/` was sent to
 `verify.trip.com/static/tripVerify.html` ("Select icons in the correct order", 2027-01-02) while the flight pages
-answered. It is not solved and not worked around: the run is `blocked` and the source rests for an hour. A page that makes
+answered. It is not solved and not worked around: the run is `blocked` and the source rests for an hour. The human can
+pass it: `human_check` opens the page again and returns its picture, `human_check_answer` repeats their taps on it, and
+once the site lets them through that browser's cookies and identity are kept in `data/visitors/tripcom@…` and used by
+the later searches, and the rest ends. A page that makes
 no search and shows no check is `unparsed`: the site changed, and there is no reason to rest it.
 
 ## Request

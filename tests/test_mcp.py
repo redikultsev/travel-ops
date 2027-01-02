@@ -83,6 +83,8 @@ async def test_protocol_json_schemas_errors_and_cleanup(app, mode):
             "airports_near",
             "sources",
             "resume_search",
+            "human_check",
+            "human_check_answer",
             "watch_price",
             "watches",
             "stop_watch",
