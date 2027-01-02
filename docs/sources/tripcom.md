@@ -93,9 +93,26 @@ The same rule: nothing signed is sent from here.
 - **Pages.** Scrolling to the end of the list makes the page ask `/restapi/soa2/34951/fetchHotelList` for the
   next twelve or so, signed by the page, in the same shape as `initListData`. Only a scroll to the very end
   asks (a wheel alone did not): nine scrolls gave 124 hotels for Shanghai. The browser scrolls up to twelve
-  times, stopping when the list stops growing. No total is given.
-- **Limits.** Ranked Trip.com's way, no filters passed; one room per hotel, the one the list shows. Children
-  are not verified.
+  times, stopping when the list stops growing.
+- **Count and end** (2027-01-02). `hotelListAddtionInfo` has `hotelTotalCount` and `isLastPage`. The count is an
+  estimate until the end: a list that began with 102 ended with `isLastPage` and a count of 55, the 55 that were read.
+  Only `isLastPage` is taken as proof that everything was read.
+- **Filters** (2027-01-02). The page writes them into its address as `listFilters`, comma-separated
+  `id*type*value[*subtype]` with `|` written `~`, and takes them from there:
+  `17~3*17*3` cheapest first, taxes included; `15~Range*15*0~40` the price of a night before taxes;
+  `6~10*6*10`, `6~9*6*9`, `6~8*6*8` a rating of 9+, 8+, 7+ ; `14~5*14*5.0` within 5 km (any whole number is taken)
+  of `13~0*13*LAT~LON~point~0~2*1`, any point, or of the town's centre without it. Amenities are
+  `must_have` words (`AMENITIES` in the adapter); two of them narrow the list as both, not as either
+  (washer 121, kitchen 57, both 49). Under a ceiling a search asks with all of these and turns pages to the last one,
+  about two seconds each; stopped earlier, it says the price it reached and a resumed search goes on from there.
+- **Map points in China** are shifted by some hundreds of metres against WGS84, so the circle asked for is wider by
+  0.7 km and the view measures again.
+- **Stars.** The page's own legend (`homestayInfo.details`) tells `starType` apart: 0 stars by a third party, 1 its own
+  diamonds, 2 its rating of homes. Only 0 is kept.
+- **Limits.** Without a ceiling the list is ranked Trip.com's way and only its start is read; one room per hotel, the
+  one the list shows. Children are not verified.
+- **Verified, 2027-01-02.** A town in China, six nights, one adult, a ceiling, 8+ and a circle: 172 stays from 18
+  pages in 67 seconds, read to the last page.
 - **Verified, 2026-10-08.** Shanghai, 1–30 December, one adult: Orange Hotel (Shanghai Bund South Zhongshan
   Road) €1,777.14 + €106.61 taxes = €1,883.75. Okura Garden Hotel Shanghai by its id: €3,053 with taxes.
   Istanbul, 14–18 November, two adults: 124 hotels from 10 pages; the cheapest €136.38 in all.

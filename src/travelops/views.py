@@ -454,6 +454,7 @@ def stays_view(
     cards, hidden = result["cards"], Hidden(listed_by)
     every_card = list(cards)
     center = result.get("center")
+    measured_from = [near["lat"], near["lon"]] if near else None
     if near:
         town = result["town_center"] = center
         center = result["center"] = dict(near)
@@ -648,11 +649,13 @@ def stays_view(
         result["price_basis"] = bases
     elsewhere = _elsewhere(every_card)
     asked = result.get("query", {})
+    moved = asked.get("within_km") is not None and measured_from != (list(asked["near"]) if asked.get("near") else None)
     looser = [
-        f"{name} {asked[name]}"
+        f"{'max_center_km' if name == 'within_km' else name} {asked[name]}"
         for name, now, looser_than in (
             ("min_rating", min_rating, lambda a, b: b is None or b < a),
             ("max_total", max_total, lambda a, b: b is None or b > a),
+            ("within_km", max_center_km, lambda a, b: moved or b is None or b > a),
         )
         if asked.get(name) is not None and looser_than(asked[name], now)
     ]

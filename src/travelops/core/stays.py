@@ -35,6 +35,9 @@ class StayQuery:
     # The centre of the place, (lat, lon) from `geo.centre`, set by the search for the sources: a site that reads the
     # name alone can take it for a street of the same name elsewhere.
     center: tuple[float, float] | None = None
+    # How far out to look, and from which point (lat, lon) when it is not the centre: for a site that can measure.
+    within_km: float | None = None
+    near: tuple[float, float] | None = None
     # Where a resumed search goes on: (source, EUR for the whole stay) for each source that stopped part of the way
     # up the price. Everything cheaper was read before.
     starts: tuple[tuple[str, float], ...] = ()
@@ -181,7 +184,7 @@ AMENITY_WORDS = {
     "balcony": ("balcony", "terrace", "patio"),
     "workspace": ("workspace", "desk"),
     "elevator": ("elevator", "lift"),
-    "pets": ("petsallowed", "petfriendly"),
+    "pets": ("petsallowed", "petfriendly", "petswelcome"),
 }
 
 

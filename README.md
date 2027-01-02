@@ -224,7 +224,7 @@ prices. Delete the profile directory to search anonymously.
 | [Booking.com](docs/sources/booking.md) | `booking` | Stays | Browser session and HTTP |
 | [Airbnb](docs/sources/airbnb.md) | `airbnb` | Stays; prices before taxes | HTTP |
 | [trivago](docs/sources/trivago.md) | `trivago` | Stays; one advertiser's price per stay | trivago's public MCP server |
-| [Trip.com](docs/sources/tripcom.md) | `tripcom` | Stays in Asia and worldwide; first page, one room per hotel | A browser opens its results page |
+| [Trip.com](docs/sources/tripcom.md) | `tripcom` | Stays in Asia and worldwide, one room per hotel; under a price ceiling everything its own filters let through | A browser opens its results page; from some addresses a human passes its check once |
 | [Google Hotels](docs/sources/googlehotels.md) | `googlehotels` | Stays; about 70 hotels a search, every seller's price in `compare_stays` | The call its own page makes |
 | [Tutu](docs/sources/tutu-ground.md) | `tutu` | Trains and buses; Russia and the CIS, some international buses | Tutu's read-only MCP server |
 | [12Go](docs/sources/12go.md) | `12go` | Trains, buses, ferries; Turkey, China, south-east Asia, parts of the Balkans | 12Go's public MCP server |

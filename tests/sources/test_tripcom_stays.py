@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -166,12 +167,76 @@ def test_a_struck_price_that_is_not_the_same_stay_makes_no_claim():
         assert hostel.rate.claim is None, change
 
 
-def test_the_hotel_class_is_kept_only_when_trip_com_says_it_is_an_official_star(monkeypatch):
-    hotel, hostel = Source().parse([PAGE], QUERY, NOW).offers
-    assert (hotel.stay.stars, hostel.stay.stars) == (None, None), "types 0 and 2: whose rating is not known"
-    monkeypatch.setattr(tripcom, "OFFICIAL_STAR_TYPES", frozenset({0}))
+def test_the_hotel_class_is_kept_only_when_trip_com_says_it_is_an_official_star():
     hotel, hostel = Source().parse([PAGE], QUERY, NOW).offers
     assert (hotel.stay.stars, hostel.stay.stars) == (3, None)
     for star in (0, 6, "3", None):
         page = _page_with(lambda hotels: hotels[0]["hotelInfo"]["hotelStar"].update(star=star))
         assert Source().parse([page], QUERY, NOW).offers[0].stay.stars is None, star
+
+
+CAPPED = replace(
+    QUERY, min_rating=8.5, max_night_eur=39.2, center=(31.2304, 121.4737), within_km=5.0, must_have=("washer", "view")
+)
+
+
+def _list_page(ids_and_totals, last=False, count=102):
+    """A later page of the list with these hotels, each a copy of the recorded one at its own total."""
+    hotels = []
+    for ident, total in ids_and_totals:
+        hotel = json.loads(json.dumps(tripcom.list_data(PAGE)["hotelList"][0]))
+        hotel["hotelInfo"]["summary"]["hotelId"] = ident
+        hotel["roomInfo"][0]["priceInfo"]["priceExplanation"] = f"Total price: €{total}\n1 room incl. taxes & fees"
+        hotel["roomInfo"][0]["priceInfoLayer"] = {}
+        hotels.append(hotel)
+    extra = {"hotelTotalCount": count, "isLastPage": last}
+    return json.dumps({"data": {"hotelList": hotels, "hotelListAddtionInfo": extra}}).encode()
+
+
+def test_under_a_ceiling_the_page_is_asked_for_with_its_own_filters_cheapest_first():
+    assert tripcom.filters(CAPPED).split(",") == [
+        "29~1*29*1~1*2", "17~3*17*3", "80~0~1*80*0", "15~Range*15*0~40", "6~9*6*9",
+        "14~6*14*6.0", "13~0*13*31.230400~121.473700~point~0~2*1", "77~207*77*207",
+    ]  # fmt: skip
+    near = tripcom.filters(replace(CAPPED, near=(31.2, 121.4)))
+    assert "31.200000~121.400000" in near, "the distance is from the point asked for, not the town's centre"
+    assert "*6*" not in tripcom.filters(replace(CAPPED, min_rating=6.5)), "no filter of the page is that low"
+    onward = tripcom.filters(replace(CAPPED, starts=(("tripcom", 580.0),)))
+    assert "15~Range*15*16~40" in onward, "20 a night with taxes is less before them"
+
+
+def test_a_list_read_to_its_last_page_is_everything_whatever_it_counted_at_first():
+    raws = [_list_page([("1", 100), ("2", 120)]), _list_page([("3", 130)], last=True, count=3)]
+    parsed = Source().parse([*raws, b'{"sweep": {"why": "fault"}}'], CAPPED, NOW)
+    cover = parsed.coverage
+    assert (cover.complete, cover.read, cover.counted, cover.reached_eur) == (True, 3, 3, None)
+    assert cover.applied == ("max_total", "min_rating", "must_have:washer", "max_center_km")
+    assert parsed.offers[0].stay.amenities == ("Washing machine",), "the site's filter vouches for it"
+
+
+def test_a_list_cut_short_says_from_what_price_to_go_on():
+    raws = [_list_page([("1", 100), ("2", 120)]), _list_page([("3", 130), ("4", 400), ("5", 128)])]
+    cover = Source().parse([*raws, b'{"sweep": {"why": "time"}}'], CAPPED, NOW).coverage
+    assert (cover.complete, cover.read, cover.counted, cover.why) == (False, 5, 102, "time")
+    assert cover.reached_eur == 128, "the last page's cheapest: one dear stay out of order hides nothing"
+
+
+async def test_the_sweep_stops_at_the_last_page_and_says_why_it_stopped(tmp_path):
+    asked = {}
+
+    class Browser:
+        async def search(self, source, url, pattern, **kw):
+            asked.update(kw, url=url)
+            return [_list_page([("1", 100)])]
+
+    ctx = SimpleNamespace(browser=Browser(), net=None, until=None)
+    source = Source()
+
+    async def city(*_):
+        return 2
+
+    source._city = city
+    raws = await source.fetch(CAPPED, ctx)
+    assert json.loads(raws[-1]) == {"sweep": {"why": "fault"}}, "nobody stopped it: the page asked for no more"
+    assert "listFilters=" in asked["url"] and asked["scrolls"] == tripcom.SWEEP
+    assert asked["enough"]([_list_page([("1", 1)], last=True)]) and not asked["enough"]([_list_page([("1", 1)])])

@@ -7,7 +7,9 @@ docs/sources/tripcom.md."""
 from __future__ import annotations
 
 import json
+import math
 import re
+import time
 from decimal import Decimal
 from urllib.parse import urlencode
 
@@ -16,7 +18,7 @@ from ...core.money import Money
 from ...core.stays import Claim, Rate, Stay, StayOffer, StayQuery, kind_of_room, rating_out_of_10
 from ...geo import distance_km, same_country
 from ...net.cache import RawCache
-from ..base import Coverage, NotConfigured, Parsed, ParseError
+from ..base import SPARE, Coverage, NotConfigured, Parsed, ParseError, applied_bars
 from ._html import money
 
 HOME = "https://www.trip.com/hotels/?locale=en-XX&curr=EUR"
@@ -28,13 +30,33 @@ PAGE = r"trip\.com/hotels/list\?|/restapi/soa2/\d+/fetchHotelList"
 # The results page carries ten or so hotels; each scroll to its end makes the page ask for the next ones
 # (`fetchHotelList`, signed by the page). SCROLLS is how far one search goes.
 SCROLLS = 12
+# Under a ceiling the list is asked for with the page's own filters, cheapest first, and read to the page that says it
+# is the last (`isLastPage`). SWEEP is how many pages one visit turns; a page takes about two seconds.
+SWEEP = 120
+# `listFilters` of the results page's address: `id*type*value[*subtype]`, `|` written `~` (2027-01-02).
+RATINGS = ((9, "6~10*6*10"), (8, "6~9*6*9"), (7, "6~8*6*8"))
+AMENITIES = {  # `must_have` words Trip.com filters by, and how its page names them
+    "ac": ("77~107*77*107", "Air conditioning"),
+    "breakfast": ("5~1*5*1", "Breakfast included"),
+    "gym": ("3~42*3*42", "Gym"),
+    "kitchen": ("77~198*77*198", "Kitchen"),
+    "parking": ("3~656*3*656", "Parking"),
+    "pets": ("3~124*3*124", "Pets welcome"),
+    "pool": ("3~605*3*605", "Pool"),
+    "washer": ("77~207*77*207", "Washing machine"),
+}
+# In China a point on Trip.com's map is shifted from WGS84 by up to this much: the circle asked for is wider by it.
+SHIFT_KM = 0.7
+# The price filter goes by the night before taxes, the order by the stay with them: a resumed read starts this much
+# lower than where the last one stopped.
+BEFORE_TAXES = 0.8
 CITY_DAYS = 30
 # A suggested city this far from the place's centre is another place of the same name.
 CITY_KM = 60
 # `hotelStar.starType` values that are an official hotel class. Trip.com shows either official stars or its own
-# "diamonds"; the list says which only by this number, and its hover text describes the level, not who set it.
-# Types 0 and 2 were both seen without a sign of which is which, so none is taken yet.
-OFFICIAL_STAR_TYPES: frozenset[int] = frozenset()
+# "diamonds"; the page's own legend (`homestayInfo.details`, 2027-01-02) tells the types apart: 0 "Star ratings are
+# provided by third-party organizations or institutions", 1 its diamonds, 2 its rating of homes.
+OFFICIAL_STAR_TYPES: frozenset[int] = frozenset({0})
 
 
 def keywords_of(bodies: list[bytes]) -> list[dict]:
@@ -95,6 +117,24 @@ def hotel_of(keywords: list[dict]) -> tuple[str, int, str] | None:
     return None
 
 
+def filters(query: StayQuery) -> str:
+    """The search's own bars as the page's filters, and its order from the cheapest stay, taxes included. Each lets
+    through a little more than was asked, never less: the view applies the bars again."""
+    low = math.floor(query.start("tripcom") / query.nights * BEFORE_TAXES)
+    chosen = [f"29~1*29*{query.rooms}~{query.adults}*2", "17~3*17*3", "80~0~1*80*0"]
+    chosen.append(f"15~Range*15*{low}~{math.ceil(query.max_night_eur)}")
+    chosen += [code for bar, code in RATINGS if query.min_rating and query.min_rating >= bar][:1]
+    spot = query.near or query.center
+    if query.within_km and spot:
+        km = math.ceil(query.within_km + SHIFT_KM)
+        chosen += [f"14~{km}*14*{km}.0", f"13~0*13*{spot[0]:.6f}~{spot[1]:.6f}~point~0~2*1"]
+    return ",".join(chosen + [AMENITIES[word][0] for word in query.must_have if word in AMENITIES])
+
+
+def last_page(data: dict | None) -> bool:
+    return bool(((data or {}).get("hotelListAddtionInfo") or {}).get("isLastPage"))
+
+
 def list_url(query: StayQuery, city: int, hotel: tuple[str, str] | None = None) -> str:
     params = {
         "city": city,
@@ -108,6 +148,8 @@ def list_url(query: StayQuery, city: int, hotel: tuple[str, str] | None = None) 
     }
     if hotel:
         params.update(optionId=hotel[0], optionType="Hotel", optionName=hotel[1])
+    elif query.max_night_eur:
+        params["listFilters"] = filters(query)
     return f"{LIST}?{urlencode(params)}"
 
 
@@ -241,7 +283,21 @@ class Source:
     async def fetch(self, query, ctx):
         self._check(query)
         city = await self._city(query.place, ctx, query.center)
-        return await ctx.browser.search(self.name, list_url(query, city), PAGE, scrolls=SCROLLS)
+        if not query.max_night_eur:
+            return await ctx.browser.search(self.name, list_url(query, city), PAGE, scrolls=SCROLLS)
+        # The browser still has to close, and the page being read to arrive.
+        by = ctx.until - SPARE - 15 if ctx.until is not None else None
+        raws = await ctx.browser.search(
+            self.name,
+            list_url(query, city),
+            PAGE,
+            scrolls=SWEEP,
+            enough=lambda bodies: last_page(list_data(bodies[-1])),
+            by=by,
+        )
+        late = by is not None and time.monotonic() > by
+        why = "time" if late else "pages" if len(raws) > SWEEP else "fault"  # else the page stopped asking for more
+        return [*raws, json.dumps({"sweep": {"why": why}}).encode()]
 
     async def lookup(self, query, name, ctx, seen_at):
         """One property by its name: the search box names it, and the list for that one hotel shows it first."""
@@ -260,17 +316,26 @@ class Source:
         raise NotConfigured("Trip.com property pages are not read yet")
 
     def parse(self, raws, query, seen_at):
-        offers, sold_out, pages, seen = [], 0, 0, set()
+        offers, sold_out, pages, seen = [], set(), 0, set()
+        vouched = tuple(AMENITIES[word][1] for word in query.must_have if word in AMENITIES)
+        ended, counted, why, turn = False, None, None, []
         try:
             for raw in raws:
+                if raw.startswith(b'{"sweep"'):
+                    why = json.loads(raw)["sweep"]["why"]
+                    continue
                 data = list_data(raw)
                 if data is None:
                     continue
                 pages += 1
+                if data.get("hotelList"):
+                    turn = []  # the stays' totals on the page now read
+                ended = ended or last_page(data)
+                counted = (data.get("hotelListAddtionInfo") or {}).get("hotelTotalCount", counted)
                 for item in data.get("hotelList") or []:
                     hotel, rooms = item["hotelInfo"], item.get("roomInfo") or []
                     if not rooms or not (rooms[0].get("priceInfo") or {}).get("price"):
-                        sold_out += 1
+                        sold_out.add(str(hotel["summary"]["hotelId"]))
                         continue
                     room = rooms[0]
                     hotel_id = str(hotel["summary"]["hotelId"])
@@ -291,6 +356,8 @@ class Source:
                     total = stay_total(explained, layer)
                     if total is None:
                         raise ParseError(f"no total for the stay of hotel {hotel_id}")
+                    if total.currency == "EUR":
+                        turn.append(float(total.amount))
                     paid = str((layer.get("total") or {}).get("title") or "")
                     room_name = str((room.get("summary") or {}).get("physicsName") or "")
                     tags = [t.get("tagTitle", "") for t in (room.get("roomTags") or {}).get("advantageTags") or []]
@@ -313,6 +380,7 @@ class Source:
                                 else None,
                                 int(reviews) if reviews else None,
                                 (image,) if image.startswith("https://") else (),
+                                amenities=vouched if query.max_night_eur else (),
                                 district=(where.get("zoneNames") or [None])[0],
                                 stars=stars_of(hotel),
                             ),
@@ -342,13 +410,32 @@ class Source:
                 f"{', '.join(str(len(raw)) for raw in raws[:3])} bytes"
                 + (f", titled {title[1][:80].decode('utf-8', 'replace')!r}" if title else "")
             )
+        ceiling = float(query.max_night_eur * query.nights) if query.max_night_eur else None
+        rows = len(seen | sold_out)
+        if ceiling is None:
+            reach = (
+                f"only the start of the list as Trip.com ranks it: {len(offers)} stays from {pages} pages; without a "
+                f"price ceiling a search scrolls {SCROLLS} times at most, and stays further down are not seen"
+            )
+            coverage = Coverage(rows, counted, why="no_count" if counted is None else "pages")
+        else:
+            applied = applied_bars(query, rating=(query.min_rating or 0) >= RATINGS[-1][0], amenities=AMENITIES)
+            if query.within_km and (query.near or query.center):
+                applied += ("max_center_km",)
+            coverage = Coverage(rows, rows if ended else counted, ceiling, complete=ended, applied=applied)
+            reach = f"{rows} stays from {pages} pages, cheapest first, by Trip.com's own filters"
+            if ended:
+                reach += ": its list was read to its last page"
+            else:
+                coverage.why = why or "fault"
+                # The order is a little loose: the last page's cheapest is the price everything below which was read.
+                coverage.reached_eur = next((t for t in sorted(turn) if t > query.start(self.name)), None)
+                reach += f" of the {counted} it counts at first; dearer ones are not read yet"
         notes = [
-            f"only the start of the list as Trip.com ranks it: {len(offers)} stays from {pages} pages (it gives no "
-            f"total); a search scrolls {SCROLLS} times at most, and stays further down are not seen",
+            reach,
             "one room per stay, the one the list shows; the total Trip.com states, with its taxes and fees and after "
             "its discounts",
         ]
-        if sold_out:
-            notes.append(f"{sold_out} stays without a price at these dates left out")
-        ceiling = float(query.max_night_eur * query.nights) if query.max_night_eur else None
-        return Parsed(offers, notes, Coverage(len(seen), None, ceiling, why="no_count"))
+        if sold_out - seen:
+            notes.append(f"{len(sold_out - seen)} stays without a price at these dates left out")
+        return Parsed(offers, notes, coverage)

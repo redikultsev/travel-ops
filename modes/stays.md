@@ -5,10 +5,11 @@
    condition the query model cannot express. Keep the requested nights and
    party fixed.
 2. Call `search_stays` once for the approved query and respect confirmation. Pass
-   the human's rating bar as `min_rating` and budget as `max_total`: the sources
+   the human's rating bar as `min_rating` and budget as `max_total`,
+   and the distance as `max_center_km` with `near` (Trip.com measures it itself): the sources
    then read deeper into what passes them: without `max_total` no source reads
    everything, so offer a ceiling when the human gives none. Under it Booking,
-   trivago, Google Hotels and Airbnb read up the price from the cheapest until
+   Trip.com, trivago, Google Hotels and Airbnb read up the price from the cheapest until
    nothing is left or their budget of requests is spent.
 
    The view's `coverage` has a line for every source; put it in the answer

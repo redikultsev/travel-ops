@@ -28,7 +28,7 @@ from .search import until
 
 
 # Fields added after recordings were made: left out of the key while unset, so the recordings still answer.
-UNSET_IF_NONE = frozenset({"min_rating", "max_total", "max_night_eur"})
+UNSET_IF_NONE = frozenset({"min_rating", "max_total", "max_night_eur", "within_km", "near"})
 # Fields the search derives for its sources from what was asked: never part of the question.
 DERIVED = frozenset({"max_night_eur", "center", "starts"})
 

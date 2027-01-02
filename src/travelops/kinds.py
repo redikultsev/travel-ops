@@ -102,8 +102,8 @@ def stay_query(
         _positive(profile.stays.adults if adults is None else adults, "adults"),
         profile.travellers.children if ages is None else len(ages),
         children_ages=ages or (),
-        min_rating=_bar(profile.stays.min_rating if min_rating is None else min_rating, "min_rating", 10),
-        max_total=_bar(max_total, "max_total"),
+        min_rating=bar(profile.stays.min_rating if min_rating is None else min_rating, "min_rating", 10),
+        max_total=bar(max_total, "max_total"),
         must_have=_amenities(must_have),
     )
 
@@ -119,7 +119,7 @@ def _amenities(value) -> tuple[str, ...]:
     return tuple(sorted(set(words)))
 
 
-def _bar(value, name, top=None):
+def bar(value, name, top=None):
     if value is None:
         return None
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0 or (top and value > top):

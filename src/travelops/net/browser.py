@@ -201,6 +201,8 @@ async def capture(
     patience: float = 0,
     then=None,
     visitor: Visitor | None = None,
+    enough=None,
+    by: float | None = None,
 ) -> list[bytes]:
     """Open a page as a person would and keep the bodies of the answers it receives from URLs matching `pattern`,
     once the page has had one. For a site whose requests the page signs itself: the browser makes the search, and
@@ -208,6 +210,7 @@ async def capture(
     comes only while one types, such as a search box's suggestions. `until(bodies)` says when a search the page
     keeps polling has finished; the page is watched for up to `patience` seconds for it. `then(bodies)` may give a
     script for the page to run once it is done, as the page's own "show more" would: its text answer is kept too.
+    `enough(bodies)` says that the list has ended, and `by` (`time.monotonic()`) when to stop scrolling whatever is left.
     `visitor` is the browser a human passed the site's check in: the page is opened as it, and it keeps the cookies
     the visit leaves. Camoufox only."""
     from playwright.async_api import TimeoutError as PageTimeout
@@ -272,16 +275,18 @@ async def capture(
             except Exception:  # a page that never falls quiet: scroll anyway
                 pass
         for _ in range(scrolls):
+            if (enough is not None and enough(bodies)) or (by is not None and time.monotonic() > by):
+                break
             before = len(bodies)
             await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
             await page.mouse.wheel(0, 3000)
-            for _ in range(16):
-                await page.wait_for_timeout(500)
+            for _ in range(32):
+                await page.wait_for_timeout(250)
                 if len(bodies) > before:
                     break
             if len(bodies) == before:
                 break
-            await page.wait_for_timeout(1500)
+            await page.wait_for_timeout(700)
         if visitor is not None:
             visitor.keep(await page.context.storage_state())
     return bodies
@@ -455,6 +460,8 @@ class BrowserSessions:
         until=None,
         patience: float = 0,
         then=None,
+        enough=None,
+        by: float | None = None,
     ) -> list[bytes]:
         """A search the page makes itself: open `url` in a browser and return the answers it got from URLs
         matching `pattern`. One page is one request of the source, spaced and quarantined like any other; `queue`
@@ -482,6 +489,8 @@ class BrowserSessions:
                 **({"scrolls": scrolls} if scrolls else {}),
                 **({"until": until, "patience": patience} if until else {}),
                 **({"then": then} if then else {}),
+                **({"enough": enough} if enough else {}),
+                **({"by": by} if by else {}),
             }
             bodies = await self.capturer("camoufox", url, pattern, self.proxy, headless, **extra)
         except Blocked as refusal:

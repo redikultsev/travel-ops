@@ -7,6 +7,7 @@ import json
 import os
 import time
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from mcp.server import MCPServer
@@ -20,7 +21,7 @@ from .compare_searches import compare_stay_searches as compare_dates
 from .details import read_details, read_photos
 from .geo import airports_near, find, locate, place_json, with_roads
 from .journal import CALLER, reparse
-from .kinds import flight_query, ground_query, stay_query
+from .kinds import bar, flight_query, ground_query, stay_query
 from .profile import home
 from .schedule import flight_schedule
 from .searches import NeedsConfirmation, Searches, stamp_iso
@@ -163,6 +164,12 @@ class Tools:
             must_have=must_have,
         )
         point = await self._near(near)
+        if max_center_km is not None:
+            query = replace(
+                query,
+                within_km=bar(max_center_km, "max_center_km"),
+                near=(point["lat"], point["lon"]) if point else None,
+            )
         (stored,) = await self.searches.run(
             "stays", [query], sources=sources, currency=currency, refresh=refresh, confirm=confirm
         )

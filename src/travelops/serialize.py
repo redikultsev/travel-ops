@@ -166,6 +166,8 @@ def stay_search_json(search: StaySearch, rates: Rates) -> dict:
             "min_rating": query.min_rating,
             "max_total": query.max_total,
             "must_have": list(query.must_have),
+            **({"within_km": query.within_km} if query.within_km else {}),
+            **({"near": list(query.near)} if query.near else {}),
         },
         "currency": search.currency,
         "rates_day": rates.day,
