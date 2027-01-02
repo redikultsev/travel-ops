@@ -33,6 +33,8 @@ RESULTS = r"/search/(v2/start|v3\.2/results)"
 # How long the results page is watched for its own search to finish: it polls until the final stamp.
 PAGE_PATIENCE = 90
 WAF_COOKIE = "aws-waf-token"
+# What a search is answered before the page has its anti-bot token. The page then earns one and asks again.
+REFUSED = b"access denied"
 
 
 def challenge(response) -> str | None:
@@ -159,6 +161,8 @@ class Source:
         )
         responses = [item for body in bodies for item in answers(body)]
         if not responses:
+            if all(body.strip() == REFUSED for body in bodies):
+                raise Blocked("Aviasales refused its page's search (access denied), and the page did not get past it")
             raise ParseError("the Aviasales results page received no results")
         return json.dumps(
             {"origin": origin, "destination": destination, "complete": finished(bodies), "responses": responses}

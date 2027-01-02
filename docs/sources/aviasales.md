@@ -45,6 +45,10 @@ answer named (an aviasales.ru host only). Nothing leaves the browser. LJU–LIS 
 after the filters, one page visit, 36 seconds; the HTTP path had drawn a 403 twice that day with a fresh token.
 Other searches (business, children) still go over HTTP with the page's token, as below.
 
+The page's first `start` is answered 403 `access denied` while it has no token; it earns one and asks again three
+seconds later. On 2027-01-02 two visits of ten never got past it: such a run is `blocked`. The source is not rested for
+it, since the next visit answered, and nothing is repeated by itself: `resume_search` asks again.
+
 ## Response meaning
 
 The results body is a JSON list of objects. Each object contains `tickets` and

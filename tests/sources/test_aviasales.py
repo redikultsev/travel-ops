@@ -208,3 +208,17 @@ def test_once_done_the_page_asks_for_every_ticket_on_its_own_results_host_only()
     assert "https://tickets-api.eu-north-1.aviasales.ru/search/v3.2/results" in script
     elsewhere = json.dumps({"search_id": "sid-1", "results_url": "example.com"}).encode()
     assert everything([elsewhere]) is None and everything([b"[]"]) is None
+
+
+@pytest.mark.parametrize(
+    ("bodies", "expected"),
+    [([b"access denied\n"], Blocked), ([b"access denied\n", b'{"search_id": "s"}'], ParseError)],
+)
+async def test_a_page_refused_to_the_end_is_blocked_and_a_search_without_results_is_not_understood(bodies, expected):
+    class Browser:
+        async def search(self, source, url, pattern, **kw):
+            return bodies
+
+    query = FlightQuery(("LJU",), ("IST",), date(2026, 11, 14))
+    with pytest.raises(expected):
+        await Source().fetch(query, Context(None, Browser(), lambda: datetime(2026, 11, 1, tzinfo=timezone.utc)))
