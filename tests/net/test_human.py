@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 import pytest
 
 from travelops.net.browser import CHECK_BOX, BrowserSessions
-from travelops.net.human import HumanCheck, HumanChecks, Visitor
+from travelops.net.human import DRAWN, WINDOW, HumanCheck, HumanChecks, Visitor
 from travelops.net.limiter import Limiter, Rule
 
 URL = "https://www.trip.example/hotels/list?city=2"
@@ -36,7 +36,6 @@ class Context:
 
 
 class Page:
-    viewport_size = {"width": 1280, "height": 720}
     context = Context()
 
     def __init__(self, needs=3):
@@ -49,6 +48,8 @@ class Page:
     async def evaluate(self, script):
         if script == CHECK_BOX:
             return False
+        if script in (DRAWN, WINDOW):
+            return True if script == DRAWN else [1280, 720]
         return "" if "innerText" in script else [500, 300, 260, 200]
 
     async def wait_for_timeout(self, ms):

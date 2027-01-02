@@ -22,6 +22,7 @@ log = logging.getLogger("travelops.human")
 TTL_S = 1800  # a check nobody answers is closed: an open browser costs memory
 SETTLE_S = 12  # how long a page may take to let the visitor through after their last tap
 MARGIN = 24
+DRAWN_S = 15  # how long the check may take to draw itself after its page has opened
 WIDEST = (900, 700)  # a check's box larger than this is the page itself: then the whole window is shown
 # The box of the check, to cut the picture to it.
 BOX = """() => {
@@ -32,6 +33,15 @@ BOX = """() => {
   const x = Math.min(...found.map(b => b.left)), y = Math.min(...found.map(b => b.top));
   return [x, y, Math.max(...found.map(b => b.right)) - x, Math.max(...found.map(b => b.bottom)) - y];
 }"""
+
+
+# Whether the check has drawn what the human is asked about: a picture, a canvas or a frame of its own.
+DRAWN = """() => [...document.querySelectorAll('img, canvas, iframe')].some(e => {
+  const b = e.getBoundingClientRect();
+  return b.width > 100 && b.height > 60 && (e.tagName !== 'IMG' || (e.complete && e.naturalWidth > 50))
+    && e.closest('#verification-code, [id*="captcha" i], [class*="captcha" i], [class*="cpt-" i], [class*="verif" i]');
+})"""
+WINDOW = "() => [window.innerWidth, window.innerHeight]"
 
 
 class HumanCheck(Blocked):
@@ -123,7 +133,9 @@ async def window(url: str, proxy: str | None, visitor: Visitor):
     if visitor.known():
         options = visitor.dress(options)
     async with AsyncCamoufox(from_options=options) as browser:
-        context = await browser.new_context(**({"storage_state": str(visitor.state)} if visitor.known() else {}))
+        # The window Camoufox made, not Playwright's 1280 by 720: the page is laid out for the former.
+        kept = {"storage_state": str(visitor.state)} if visitor.known() else {}
+        context = await browser.new_context(no_viewport=True, **kept)
         page = await context.new_page()
         await page.goto(url, wait_until="domcontentloaded", timeout=45000)
         try:
@@ -163,6 +175,13 @@ class HumanChecks:
         self._timers.add(timer)
         timer.add_done_callback(self._timers.discard)
         async with check.lock:
+            for _ in range(DRAWN_S * 2):
+                try:
+                    if await page.evaluate(DRAWN):
+                        break
+                except Exception:  # it is moving to another page
+                    pass
+                await page.wait_for_timeout(500)
             return await self._look(check)
 
     async def answer(self, ident: str, taps: list | None = None, drag: list | None = None) -> Shown:
@@ -215,12 +234,12 @@ class HumanChecks:
                 return await self._passed(check)
             if left:
                 await page.wait_for_timeout(500)
-        size = page.viewport_size or {"width": 1280, "height": 720}
+        width, height = await page.evaluate(WINDOW)
         box = await page.evaluate(BOX)
-        clip = {"x": 0, "y": 0, "width": size["width"], "height": size["height"]}
+        clip = {"x": 0, "y": 0, "width": width, "height": height}
         if box and box[2] <= WIDEST[0] and box[3] <= WIDEST[1]:
             x, y = max(0, box[0] - MARGIN), max(0, box[1] - MARGIN)
-            right, bottom = min(size["width"], box[0] + box[2] + MARGIN), min(size["height"], box[1] + box[3] + MARGIN)
+            right, bottom = min(width, box[0] + box[2] + MARGIN), min(height, box[1] + box[3] + MARGIN)
             if right - x > 50 and bottom - y > 30:
                 clip = {"x": x, "y": y, "width": right - x, "height": bottom - y}
         check.corner = (clip["x"], clip["y"])

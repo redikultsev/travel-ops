@@ -216,7 +216,7 @@ async def capture(
 
     async with camoufox(proxy, headless, *([visitor] if visitor else [])) as browser:
         if visitor is not None:
-            page = await (await browser.new_context(storage_state=str(visitor.state))).new_page()
+            page = await (await browser.new_context(no_viewport=True, storage_state=str(visitor.state))).new_page()
         else:
             page = await browser.new_page()
 
