@@ -265,6 +265,9 @@ docker run -d --name travel-watch -v travel-data:/data -v "$PWD/profile.yml:/app
   travel-ops travelops watch run --every-minutes 30
 ```
 
+For an agent in another container, `compose.yml` runs the server on that container's network: set `TRAVEL_NETWORK` and
+`TRAVEL_PROFILE` in `.env`, then `docker compose up -d --build`.
+
 The server has no authentication: publish the port nowhere, and put the container on a network whose only other member
 is the client that may call it. Set `TRAVELOPS_CHROME_SANDBOX=1` where the container allows Chrome's sandbox.
 

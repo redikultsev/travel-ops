@@ -1,0 +1,44 @@
+# The MCP server for an agent that lives in another container. Two variables come from the environment or from a .env
+# file beside this one, which git ignores:
+#   TRAVEL_NETWORK  an existing Docker network; its members reach the server at http://travel-ops:8765/mcp
+#   TRAVEL_PROFILE  profile.yml on one line: {home_airports: [IST], currency: EUR, stays: {adults: 2}}
+# No port is published and the server asks for no password: whoever is on that network can search.
+services:
+  travel-ops:
+    build: .
+    image: travel-ops:local
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        printf '%s' "$$TRAVEL_PROFILE" > /data/profile.yml
+        exec travelops mcp --http --host 0.0.0.0 --port 8765
+    environment:
+      TRAVELOPS_HOME: /data
+      TRAVELOPS_DATA: /data
+      TRAVEL_PROFILE: ${TRAVEL_PROFILE:?the profile on one line, see the top of compose.yml}
+    volumes:
+      - travel-data:/data
+    restart: unless-stopped
+    init: true
+    tmpfs:
+      - /tmp:size=1g
+    shm_size: 1g
+    mem_limit: 3g
+    cpus: 2
+    pids_limit: 512
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      agents:
+        aliases:
+          - travel-ops
+volumes:
+  travel-data:
+networks:
+  agents:
+    external: true
+    name: ${TRAVEL_NETWORK:?the Docker network the agent is on}
