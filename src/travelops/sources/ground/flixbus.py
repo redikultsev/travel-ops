@@ -54,7 +54,7 @@ class Source:
         origin, destination = await self._city(ctx, query.origin), await self._city(ctx, query.destination)
         if not origin or not destination:
             missing = query.origin if not origin else query.destination
-            raise NotConfigured(f"FlixBus does not know a place named {missing}")
+            raise NotConfigured(f"FlixBus does not know a place named {missing}: outside its network, not a fault")
         day = query.depart.strftime("%d.%m.%Y")
         response = await ctx.net.request(
             self.name,

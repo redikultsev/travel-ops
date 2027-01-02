@@ -141,7 +141,7 @@ class Source:
                 raise ParseError(f"Tutu ground answer fields: {exc}") from exc
         if refusals and not answered:
             # A place outside Tutu's index is a question Tutu cannot answer, not "nothing on that day".
-            raise NotConfigured("; ".join(refusals)[:400])
+            raise NotConfigured(f"Tutu does not cover this route, not a fault: {'; '.join(refusals)}"[:400])
         return Parsed(offers, notes)
 
     def _offer(self, item: dict, mode: str, query: GroundQuery, seen_at: datetime) -> GroundOffer:
