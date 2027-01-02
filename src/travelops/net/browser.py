@@ -278,12 +278,19 @@ async def capture(
             if (enough is not None and enough(bodies)) or (by is not None and time.monotonic() > by):
                 break
             before = len(bodies)
-            await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-            await page.mouse.wheel(0, 3000)
-            for _ in range(32):
-                await page.wait_for_timeout(250)
+            for _ in range(4):
+                await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+                await page.mouse.wheel(0, 3000)
+                for _ in range(16):
+                    await page.wait_for_timeout(250)
+                    if len(bodies) > before:
+                        break
                 if len(bodies) > before:
                     break
+                # The end was reached before the last page was drawn, and nothing moves there any more: step back
+                # and come to it again (Trip.com fell silent so after nine pages of twenty, 2027-01-02).
+                await page.mouse.wheel(0, -4000)
+                await page.wait_for_timeout(1500)
             if len(bodies) == before:
                 break
             await page.wait_for_timeout(700)

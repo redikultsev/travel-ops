@@ -4,12 +4,14 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import unquote
 
 import pytest
 
 from travelops.core.money import Money
 from travelops.core.stays import Claim, StayQuery
 from travelops.net.cache import RawCache
+from travelops.search import deadline
 from travelops.sources.base import NotConfigured, ParseError
 from travelops.sources.stays import tripcom
 from travelops.sources.stays.tripcom import Source
@@ -201,8 +203,6 @@ def test_under_a_ceiling_the_page_is_asked_for_with_its_own_filters_cheapest_fir
     near = tripcom.filters(replace(CAPPED, near=(31.2, 121.4)))
     assert "31.200000~121.400000" in near, "the distance is from the point asked for, not the town's centre"
     assert "*6*" not in tripcom.filters(replace(CAPPED, min_rating=6.5)), "no filter of the page is that low"
-    onward = tripcom.filters(replace(CAPPED, starts=(("tripcom", 580.0),)))
-    assert "15~Range*15*16~40" in onward, "20 a night with taxes is less before them"
 
 
 def test_a_list_read_to_its_last_page_is_everything_whatever_it_counted_at_first():
@@ -214,29 +214,37 @@ def test_a_list_read_to_its_last_page_is_everything_whatever_it_counted_at_first
     assert parsed.offers[0].stay.amenities == ("Washing machine",), "the site's filter vouches for it"
 
 
-def test_a_list_cut_short_says_from_what_price_to_go_on():
-    raws = [_list_page([("1", 100), ("2", 120)]), _list_page([("3", 130), ("4", 400), ("5", 128)])]
-    cover = Source().parse([*raws, b'{"sweep": {"why": "time"}}'], CAPPED, NOW).coverage
-    assert (cover.complete, cover.read, cover.counted, cover.why) == (False, 5, 102, "time")
-    assert cover.reached_eur == 128, "the last page's cheapest: one dear stay out of order hides nothing"
+def test_a_list_cut_short_is_not_everything_and_names_no_price_it_came_to():
+    raws = [_list_page([("1", 100), ("2", 120)]), _list_page([("3", 90)]), b'{"sweep": {"why": "time"}}']
+    parsed = Source().parse(raws, CAPPED, NOW)
+    cover = parsed.coverage
+    assert (cover.complete, cover.read, cover.why) == (False, 3, "time")
+    assert cover.counted is None, "its first count holds hotels whose price was never checked"
+    assert cover.reached_eur is None, "its order holds only within a page"
+    assert "its list goes on" in parsed.notes[0]
 
 
-async def test_the_sweep_stops_at_the_last_page_and_says_why_it_stopped(tmp_path):
-    asked = {}
+async def test_the_list_is_turned_to_its_last_page_in_one_visit_and_says_why_it_stopped():
+    asked = []
 
     class Browser:
         async def search(self, source, url, pattern, **kw):
-            asked.update(kw, url=url)
+            asked.append(dict(kw, url=unquote(url)))
             return [_list_page([("1", 100)])]
-
-    ctx = SimpleNamespace(browser=Browser(), net=None, until=None)
-    source = Source()
 
     async def city(*_):
         return 2
 
+    source = Source()
     source._city = city
-    raws = await source.fetch(CAPPED, ctx)
+    raws = await source.fetch(CAPPED, SimpleNamespace(browser=Browser(), net=None, until=None))
+    (visit,) = asked
     assert json.loads(raws[-1]) == {"sweep": {"why": "fault"}}, "nobody stopped it: the page asked for no more"
-    assert "listFilters=" in asked["url"] and asked["scrolls"] == tripcom.SWEEP
-    assert asked["enough"]([_list_page([("1", 1)], last=True)]) and not asked["enough"]([_list_page([("1", 1)])])
+    assert "15~Range*15*0~40" in visit["url"] and visit["scrolls"] == tripcom.SWEEP
+    assert visit["enough"]([_list_page([("1", 1)], last=True)]) and not visit["enough"]([_list_page([("1", 1)])])
+
+
+def test_a_long_list_is_given_the_time_to_be_read():
+    ctx = SimpleNamespace(net=None)
+    assert deadline(Source(), CAPPED, ctx, 120) == 120 + tripcom.READING_S
+    assert deadline(Source(), QUERY, ctx, 120) == 120 and deadline(Source(), CAPPED, ctx, 120, within=90) == 90
